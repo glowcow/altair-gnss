@@ -307,6 +307,7 @@
     <string name="chart_description">Wysokość w czasie nagrania</string>
     <string name="track_description">Trasa w trzech wymiarach, kolor oznacza prędkość</string>
     <string name="track_fullscreen">Otwórz na pełnym ekranie</string>
+    <string name="track_north">Północ u góry</string>
     <string name="export_csv">Eksportuj jako CSV</string>
     <string name="export_done">Zapisano</string>
     <string name="export_failed">Nie udało się zapisać pliku</string>

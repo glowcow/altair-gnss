@@ -305,6 +305,7 @@
     <string name="chart_description">Altitudine nel tempo della registrazione</string>
     <string name="track_description">Il percorso in tre dimensioni, colorato in base alla velocità</string>
     <string name="track_fullscreen">Apri a schermo intero</string>
+    <string name="track_north">Nord in alto</string>
     <string name="export_csv">Esporta come CSV</string>
     <string name="export_done">Salvato</string>
     <string name="export_failed">Impossibile salvare il file</string>

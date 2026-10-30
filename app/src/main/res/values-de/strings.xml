@@ -303,6 +303,7 @@
     <string name="chart_description">Höhe über die Zeit der Aufzeichnung</string>
     <string name="track_description">Die Strecke in drei Dimensionen, nach Geschwindigkeit gefärbt</string>
     <string name="track_fullscreen">Im Vollbild öffnen</string>
+    <string name="track_north">Norden oben</string>
     <string name="export_csv">Als CSV exportieren</string>
     <string name="export_done">Gespeichert</string>
     <string name="export_failed">Datei konnte nicht gespeichert werden</string>

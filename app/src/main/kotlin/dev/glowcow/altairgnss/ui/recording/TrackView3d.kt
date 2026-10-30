@@ -1,9 +1,17 @@
 package dev.glowcow.altairgnss.ui.recording
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateRotation
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +22,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,19 +55,25 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -86,9 +103,11 @@ import dev.glowcow.altairgnss.ui.theme.AltairTheme
 import dev.glowcow.altairgnss.ui.theme.AppFont
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlinx.coroutines.delay
@@ -96,8 +115,8 @@ import kotlinx.coroutines.delay
 /**
  * The track in space with what goes over it: the speed scale on frosted glass along the bottom,
  * under which the track slides as it turns, and, with [onExpand], a button that opens it full
- * screen. A drag turns and tilts it. When [explorable], the full-screen view, two fingers zoom and
- * move it and a tap on the line shows the figures of the point there. [top] is the speed the scale
+ * screen. A drag turns and tilts it. When [explorable], the full-screen view, it is handled as a
+ * map instead and a tap on the line shows the figures of the point there. [top] is the speed the scale
  * ends at, m/s; [ground] is the colour it lies on. With [map] the track stands on a real map instead
  * of the bare disc, and [closer] fetches a finer piece of it for a view zoomed in. [topInset] is the status bar the scene runs
  * under: it gets frosted glass of its own, so the clock stays readable over a zoomed track, and
@@ -134,6 +153,9 @@ fun TrackScene(
         kept.mapIndexed { n, i -> if (n == 0) path[i] else path[i].copy(afterGap = (kept[n - 1] + 1..i).any { path[it].afterGap }) }
     }
     var picked by remember(shown) { mutableStateOf<Int?>(null) }
+    // Where north points on the screen, degrees clockwise from up, and how many times it was asked to come up.
+    var north by remember { mutableFloatStateOf(0f) }
+    var toNorth by remember { mutableIntStateOf(0) }
 
     Box(modifier.onSizeChanged { height = it.height }) {
         TrackView3d(
@@ -146,6 +168,8 @@ fun TrackScene(
             marks = marks,
             map = map,
             closer = closer,
+            toNorth = toNorth,
+            onNorth = { north = it },
             modifier = Modifier.fillMaxSize().drawWithContent {
                 scene.record { this@drawWithContent.drawContent() }
                 drawLayer(scene)
@@ -196,12 +220,68 @@ fun TrackScene(
                 },
             )
         }
+        if (explorable) {
+            AnimatedVisibility(
+                abs(north) > NORTH_SHOWN,
+                // Its top level with the figures of a picked point, as far in from the other side.
+                Modifier.align(Alignment.TopEnd).padding(top = readoutTop + READOUT_INSET, end = READOUT_INSET),
+                enter = fadeIn(),
+                exit = fadeOut(),
+            ) {
+                Compass(north) { toNorth++ }
+            }
+        }
         if (onExpand != null) {
             Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
                 IconButton48(AltairIcons.Expand, stringResource(R.string.track_fullscreen), tint = c.muted, onClick = onExpand)
             }
         }
     }
+}
+
+/** A needle whose red end points [north] degrees clockwise from up; a tap turns the view to north. */
+@Composable
+private fun Compass(north: Float, onClick: () -> Unit) {
+    val c = AltairTheme.colors
+    val description = stringResource(R.string.track_north)
+    Box(
+        Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            drawCircle(c.group)
+            drawCircle(c.line, style = Stroke(1.dp.toPx()))
+            rotate(north) {
+                val width = 6.dp.toPx()
+                val reach = 17.dp.toPx()
+                // One diamond with its corners rounded off, and its north half again in red.
+                val needle = Path().apply {
+                    moveTo(center.x, center.y - reach)
+                    lineTo(center.x + width, center.y)
+                    lineTo(center.x, center.y + reach)
+                    lineTo(center.x - width, center.y)
+                    close()
+                }
+                for ((colour, north) in listOf(c.muted to false, c.danger to true)) {
+                    val paint = Paint().apply {
+                        color = colour
+                        pathEffect = PathEffect.cornerPathEffect(NEEDLE_ROUND.toPx())
+                    }
+                    clipRect(bottom = if (north) center.y else size.height) { drawIntoCanvas { it.drawPath(needle, paint) } }
+                }
+            }
+        }
+    }
+}
+
+/** Where north points on the screen of a view turned by [yaw] and tilted by [pitch], degrees clockwise from up. */
+private fun northOnScreen(yaw: Float, pitch: Float): Float {
+    val turn = Math.toRadians(yaw.toDouble())
+    return Math.toDegrees(atan2(-sin(turn), cos(turn) * sin(Math.toRadians(pitch.toDouble())))).toFloat()
 }
 
 /** A marked moment on the track: where it was, and what stands on its flag. */
@@ -267,7 +347,7 @@ private class Camera(width: Float, height: Float, yaw: Float, pitch: Float, zoom
  * A ribbon standing on the ground and rising to the altitude of each point, coloured by the speed
  * there, with a pause sign where it stood still; grey where the recording had no position and the line is a straight guess. A finger moved sideways turns it; moved down it pulls the near side down, towards a view
  * from above. When [explorable],
- * two fingers zoom and move it, a tap on the line picks the point there and a tap elsewhere lets
+ * fingers move it as a map (see [exploreGesture]), a tap on the line picks the point there and a tap elsewhere lets
  * it go. Heights are stretched to read well next to the ground distances.
  */
 @Composable
@@ -281,6 +361,8 @@ private fun TrackView3d(
     marks: List<SceneMark>,
     map: GroundMap?,
     closer: CloserMap?,
+    toNorth: Int,
+    onNorth: (Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val c = AltairTheme.colors
@@ -320,11 +402,36 @@ private fun TrackView3d(
         }
     }
 
+    // The ground under [from] comes to [to] once the view has turned to [toYaw], [toPitch] and [toZoom].
+    fun move(from: Offset, to: Offset, toYaw: Float, toPitch: Float, toZoom: Float) {
+        val w = view.width.toFloat()
+        val h = view.height.toFloat()
+        val (x, y) = Camera(w, h, yaw, pitch, zoom, Offset(panX, panY)).groundAt(from)
+        val now = Camera(w, h, toYaw, toPitch, toZoom, Offset(panX, panY)).project(x, y, 0.0)
+        yaw = toYaw
+        pitch = toPitch
+        zoom = toZoom
+        panX += to.x - now.x
+        panY += to.y - now.y
+    }
+
+    LaunchedEffect(Unit) { snapshotFlow { northOnScreen(yaw, pitch) }.collect(onNorth) }
+    LaunchedEffect(toNorth) {
+        if (toNorth == 0) return@LaunchedEffect
+        // The nearest way round, turning about the middle of the screen.
+        val middle = Offset(view.width / 2f, view.height / 2f)
+        animate(yaw, (yaw / 360f).roundToInt() * 360f, animationSpec = tween(NORTH_MS)) { value, _ -> move(middle, middle, value, pitch, zoom) }
+    }
+
     Canvas(
         modifier
             .onSizeChanged { view = it }
             .semantics { contentDescription = description }
             .pointerInput(explorable) {
+                if (explorable) {
+                    awaitEachGesture { exploreGesture(::move, { yaw }, { pitch }, { zoom }) }
+                    return@pointerInput
+                }
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
                     var moved = Offset.Zero
@@ -332,14 +439,7 @@ private fun TrackView3d(
                     do {
                         val event = awaitPointerEvent()
                         val fingers = event.changes.count { it.pressed }
-                        if (fingers >= 2 && explorable) {
-                            zoom = (zoom * event.calculateZoom()).coerceIn(MIN_ZOOM, MAX_ZOOM)
-                            event.calculatePan().let {
-                                panX += it.x
-                                panY += it.y
-                            }
-                            event.changes.forEach { it.consume() }
-                        } else if (fingers == 1) {
+                        if (fingers == 1) {
                             val change = event.changes.first { it.pressed }
                             val step = change.positionChange()
                             moved += step
@@ -476,6 +576,80 @@ private fun TrackView3d(
     }
 }
 
+/** How two fingers move the full-screen view, decided once they have moved past the touch slop. */
+private enum class TwoFingers { UNDECIDED, TILT, MAP }
+
+/**
+ * One gesture on the full-screen view, as on a map: a finger moves the ground under it; two fingers
+ * zoom, move and, once twisted past [ROTATE_FROM], turn it round the point between them; two fingers
+ * moved up or down together tilt it.
+ */
+private suspend fun AwaitPointerEventScope.exploreGesture(
+    move: (from: Offset, to: Offset, yaw: Float, pitch: Float, zoom: Float) -> Unit,
+    yaw: () -> Float,
+    pitch: () -> Float,
+    zoom: () -> Float,
+) {
+    awaitFirstDown(requireUnconsumed = false)
+    var moved = Offset.Zero
+    var panning = false
+    var two = TwoFingers.UNDECIDED
+    var starts = emptyMap<PointerId, Offset>()
+    var twist = 0f
+    do {
+        val event = awaitPointerEvent()
+        val pressed = event.changes.filter { it.pressed }
+        if (pressed.size >= 2) {
+            panning = false
+            moved = Offset.Zero
+            if (starts.keys != pressed.map { it.id }.toSet()) {
+                // Another finger came or went: the two start over.
+                starts = pressed.associate { it.id to it.position }
+                two = TwoFingers.UNDECIDED
+                twist = 0f
+            }
+            if (two == TwoFingers.UNDECIDED) {
+                val (a, b) = pressed.take(2).map { it.position - starts.getValue(it.id) }
+                // What the two did together, and what one did against the other: a pinch or a twist.
+                val together = (a + b) / 2f
+                val apart = (b - a).getDistance()
+                // Twice the slop, so a finger that started a little late has moved too.
+                if (maxOf(together.getDistance(), apart) > viewConfiguration.touchSlop * 2) {
+                    val tilt = abs(together.y) > abs(together.x) * 2 && abs(together.y) >= apart
+                    two = if (tilt) TwoFingers.TILT else TwoFingers.MAP
+                }
+            } else if (two == TwoFingers.TILT) {
+                val middle = Offset(size.width / 2f, size.height / 2f)
+                val toPitch = (pitch() + event.calculatePan().y * TURN_PER_PIXEL).coerceIn(MIN_PITCH, MAX_PITCH)
+                move(middle, middle, yaw(), toPitch, zoom())
+            } else {
+                val rotation = event.calculateRotation()
+                twist += rotation
+                val turn = if (abs(twist) > ROTATE_FROM) rotation else 0f
+                // A clockwise twist turns the ground clockwise, which lowers the yaw.
+                move(
+                    event.calculateCentroid(useCurrent = false),
+                    event.calculateCentroid(useCurrent = true),
+                    yaw() - turn,
+                    pitch(),
+                    (zoom() * event.calculateZoom()).coerceIn(MIN_ZOOM, MAX_ZOOM),
+                )
+            }
+            event.changes.forEach { it.consume() }
+        } else if (pressed.size == 1) {
+            starts = emptyMap()
+            val change = pressed.first()
+            moved += change.positionChange()
+            // A finger that barely moves is a tap, not a move.
+            if (!panning && moved.getDistance() > viewConfiguration.touchSlop) panning = true
+            if (panning) {
+                move(change.previousPosition, change.position, yaw(), pitch(), zoom())
+                change.consume()
+            }
+        }
+    } while (event.changes.any { it.pressed })
+}
+
 /** One layer of the map on the ground: whole within [whole] metres of the centre, faded out by [gone]. */
 private fun DrawScope.mapLayer(layer: MapLayer, camera: Camera, half: Double, whole: Double, gone: Double, tone: ColorFilter?) {
     val centre = Offset(layer.focusX, layer.focusY)
@@ -567,6 +741,14 @@ private const val MIN_PITCH = 8f
 private const val MAX_PITCH = 85f
 private const val MIN_ZOOM = 0.6f
 private const val MAX_ZOOM = 8f
+
+// Degrees two fingers twist before the view turns with them, so a pinch does not turn it.
+private const val ROTATE_FROM = 10f
+
+// The compass shows while north is turned more than this from up, degrees; a tap brings it up in this long.
+private const val NORTH_SHOWN = 0.5f
+private const val NORTH_MS = 300
+private val NEEDLE_ROUND = 3.dp
 
 // How far from the line a tap still picks it, and how much of the scale's glass comes in gradually.
 private val TOUCH = 28.dp

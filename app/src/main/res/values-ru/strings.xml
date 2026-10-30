@@ -321,6 +321,7 @@
     <string name="chart_description">Высота за время записи</string>
     <string name="track_description">Трек в объёме, цвет — скорость</string>
     <string name="track_fullscreen">Открыть во весь экран</string>
+    <string name="track_north">Север наверх</string>
     <string name="export_csv">Выгрузить в CSV</string>
     <string name="export_done">Сохранено</string>
     <string name="export_failed">Не удалось сохранить файл</string>

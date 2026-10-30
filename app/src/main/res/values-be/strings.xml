@@ -307,6 +307,7 @@
     <string name="chart_description">Вышыня за час запісу</string>
     <string name="track_description">Трэк у аб’ёме, колер — хуткасць</string>
     <string name="track_fullscreen">Адкрыць на ўвесь экран</string>
+    <string name="track_north">Поўнач уверх</string>
     <string name="export_csv">Экспартаваць у CSV</string>
     <string name="export_done">Захавана</string>
     <string name="export_failed">Не ўдалося захаваць файл</string>

@@ -305,6 +305,7 @@
     <string name="chart_description">Висина током трајања снимка</string>
     <string name="track_description">Стаза у три димензије, боја означава брзину</string>
     <string name="track_fullscreen">Отвори преко целог екрана</string>
+    <string name="track_north">Север горе</string>
     <string name="export_csv">Извези као CSV</string>
     <string name="export_done">Сачувано</string>
     <string name="export_failed">Чување датотеке није успело</string>

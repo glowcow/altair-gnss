@@ -305,6 +305,7 @@
     <string name="chart_description">גובה לאורך זמן ההקלטה</string>
     <string name="track_description">המסלול בתלת־ממד, צבוע לפי מהירות</string>
     <string name="track_fullscreen">פתיחה במסך מלא</string>
+    <string name="track_north">צפון למעלה</string>
     <string name="export_csv">ייצוא כ-CSV</string>
     <string name="export_done">נשמר</string>
     <string name="export_failed">לא ניתן לשמור את הקובץ</string>

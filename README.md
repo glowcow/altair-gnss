@@ -41,7 +41,9 @@ The track on them is made up and lies in the Alps.
 - **Activity record** — a walk, a run, a ride or a drive with the screen off,
   felt in the hand as it starts; by year and place, with a year's trends.
 - **Track in three dimensions** — a finished recording as a ribbon coloured
-  by speed to turn, zoom and tap, its checkpoints as flags, on a map if wanted.
+  by speed, its checkpoints as flags, on a map if wanted; full screen it is
+  moved, zoomed, turned and tilted as a map is, a compass puts north up and a
+  tap shows the figures of a point.
 - **Height chart** — height over time with round marks of time, the
   checkpoints on it, full screen on a tap; the recording exports to CSV.
 - **Under ground, or under a jammed sky** — a recording can run on the

@@ -335,6 +335,7 @@
     <string name="chart_description">Altitude over the time of the recording</string>
     <string name="track_description">The track in three dimensions, coloured by speed</string>
     <string name="track_fullscreen">Open full screen</string>
+    <string name="track_north">North up</string>
     <string name="export_csv">Export as CSV</string>
     <string name="export_done">Saved</string>
     <string name="export_failed">Couldn’t save the file</string>

@@ -305,6 +305,7 @@
     <string name="chart_description">Altitud durante el tiempo de la grabación</string>
     <string name="track_description">El recorrido en tres dimensiones, coloreado por velocidad</string>
     <string name="track_fullscreen">Abrir a pantalla completa</string>
+    <string name="track_north">Norte arriba</string>
     <string name="export_csv">Exportar como CSV</string>
     <string name="export_done">Guardado</string>
     <string name="export_failed">No se pudo guardar el archivo</string>
