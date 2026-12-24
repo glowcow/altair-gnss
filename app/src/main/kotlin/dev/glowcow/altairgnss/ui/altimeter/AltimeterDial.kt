@@ -66,13 +66,13 @@ fun AltimeterDial(altitude: Double?, pressureHpa: Double?, modifier: Modifier = 
     val description = stringResource(R.string.altimeter_description, altitude?.let { lengthText(it, 0) } ?: NO_VALUE)
 
     Canvas(modifier.fillMaxWidth().aspectRatio(1f).semantics { contentDescription = description }) {
-        val r = size.minDimension / 2
+        val radius = size.minDimension / 2
         fun style(scale: Float, weight: FontWeight = FontWeight.Bold, family: FontFamily = AppFont, color: Color = MARK) =
-            TextStyle(color = color, fontSize = (r * scale).toSp(), fontWeight = weight, fontFamily = family)
+            TextStyle(color = color, fontSize = (radius * scale).toSp(), fontWeight = weight, fontFamily = family)
 
-        drawCircle(BEZEL, r)
-        drawCircle(BEZEL_EDGE, r * 0.965f, style = Stroke(1.5.dp.toPx()))
-        drawCircle(FACE, r * 0.93f)
+        drawCircle(BEZEL, radius)
+        drawCircle(BEZEL_EDGE, radius * 0.965f, style = Stroke(1.5.dp.toPx()))
+        drawCircle(FACE, radius * 0.93f)
 
         // Fifty marks to a turn; every fifth carries a figure.
         for (i in 0 until 50) {
@@ -80,26 +80,26 @@ fun AltimeterDial(altitude: Double?, pressureHpa: Double?, modifier: Modifier = 
             rotate(i * 7.2f) {
                 drawLine(
                     MARK,
-                    Offset(center.x, center.y - r * 0.89f),
-                    Offset(center.x, center.y - r * (if (ten) 0.76f else 0.82f)),
+                    Offset(center.x, center.y - radius * 0.89f),
+                    Offset(center.x, center.y - radius * (if (ten) 0.76f else 0.82f)),
                     (if (ten) 3.5f else 1.6f).dp.toPx(),
                     StrokeCap.Butt,
                 )
             }
         }
         for (figure in 0..9) {
-            val a = Math.toRadians(figure * 36.0)
-            centred(measurer, figure.toString(), style(0.16f), Offset(center.x + r * 0.63f * sin(a).toFloat(), center.y - r * 0.63f * cos(a).toFloat()))
+            val angle = Math.toRadians(figure * 36.0)
+            centred(measurer, figure.toString(), style(0.16f), Offset(center.x + radius * 0.63f * sin(angle).toFloat(), center.y - radius * 0.63f * cos(angle).toFloat()))
         }
 
-        centred(measurer, labels[0], style(0.105f), Offset(center.x - r * 0.37f, center.y + r * 0.02f))
-        centred(measurer, labels[1], style(0.072f), Offset(center.x + r * 0.37f, center.y + r * 0.02f))
+        centred(measurer, labels[0], style(0.105f), Offset(center.x - radius * 0.37f, center.y + radius * 0.02f))
+        centred(measurer, labels[1], style(0.072f), Offset(center.x + radius * 0.37f, center.y + radius * 0.02f))
 
         // The drum: five figures, a minus taking the first place below sea level.
-        val drum = Size(r * 0.72f, r * 0.2f)
-        val drumAt = Offset(center.x - drum.width / 2, center.y - r * 0.36f)
-        drawRoundRect(WINDOW, drumAt, drum, CornerRadius(r * 0.03f))
-        drawRoundRect(WINDOW_EDGE, drumAt, drum, CornerRadius(r * 0.03f), style = Stroke(1.dp.toPx()))
+        val drum = Size(radius * 0.72f, radius * 0.2f)
+        val drumAt = Offset(center.x - drum.width / 2, center.y - radius * 0.36f)
+        drawRoundRect(WINDOW, drumAt, drum, CornerRadius(radius * 0.03f))
+        drawRoundRect(WINDOW_EDGE, drumAt, drum, CornerRadius(radius * 0.03f), style = Stroke(1.dp.toPx()))
         val whole = shown.roundToInt()
         val figures = when {
             altitude == null -> "-----"
@@ -113,36 +113,36 @@ fun AltimeterDial(altitude: Double?, pressureHpa: Double?, modifier: Modifier = 
         }
 
         fun window(x: Float, label: String, value: String) {
-            val box = Size(r * 0.42f, r * 0.17f)
-            val at = Offset(center.x + x - box.width / 2, center.y + r * 0.2f)
-            drawRoundRect(accent, at, box, CornerRadius(r * 0.035f), style = Stroke(1.5.dp.toPx()))
+            val box = Size(radius * 0.42f, radius * 0.17f)
+            val at = Offset(center.x + x - box.width / 2, center.y + radius * 0.2f)
+            drawRoundRect(accent, at, box, CornerRadius(radius * 0.035f), style = Stroke(1.5.dp.toPx()))
             // The label sits in a gap of the frame's top edge.
             val text = measurer.measure(label, style(0.07f, FontWeight.Medium, color = accent))
-            drawRect(FACE, Offset(center.x + x - text.size.width / 2 - r * 0.02f, at.y - r * 0.02f), Size(text.size.width + r * 0.04f, r * 0.04f))
+            drawRect(FACE, Offset(center.x + x - text.size.width / 2 - radius * 0.02f, at.y - radius * 0.02f), Size(text.size.width + radius * 0.04f, radius * 0.04f))
             drawText(text, topLeft = Offset(center.x + x - text.size.width / 2, at.y - text.size.height / 2))
             centred(measurer, value, style(0.085f, FontWeight.Medium, FontFamily.Monospace), Offset(center.x + x, at.y + box.height * 0.56f))
         }
-        window(-r * 0.3f, labels[2], pressureHpa?.let { String.format(Locale.ROOT, "%.1f", it) } ?: NO_VALUE)
-        window(r * 0.3f, labels[3], pressureHpa?.let { String.format(Locale.ROOT, "%.1f", it * Barometry.MMHG_PER_HPA) } ?: NO_VALUE)
+        window(-radius * 0.3f, labels[2], pressureHpa?.let { String.format(Locale.ROOT, "%.1f", it) } ?: NO_VALUE)
+        window(radius * 0.3f, labels[3], pressureHpa?.let { String.format(Locale.ROOT, "%.1f", it * Barometry.MMHG_PER_HPA) } ?: NO_VALUE)
         // What a figure of the scale is worth.
-        centred(measurer, labels[4], style(0.068f, FontWeight.Medium), Offset(center.x, center.y + r * 0.455f))
+        centred(measurer, labels[4], style(0.068f, FontWeight.Medium), Offset(center.x, center.y + radius * 0.455f))
 
         // The hand: a long tapered pointer with a short tail, over a hub.
         rotate(shown.mod(turn) * 360f / turn) {
             drawPath(
                 Path().apply {
-                    moveTo(center.x, center.y - r * 0.8f)
-                    lineTo(center.x + r * 0.028f, center.y)
-                    lineTo(center.x + r * 0.018f, center.y + r * 0.14f)
-                    lineTo(center.x - r * 0.018f, center.y + r * 0.14f)
-                    lineTo(center.x - r * 0.028f, center.y)
+                    moveTo(center.x, center.y - radius * 0.8f)
+                    lineTo(center.x + radius * 0.028f, center.y)
+                    lineTo(center.x + radius * 0.018f, center.y + radius * 0.14f)
+                    lineTo(center.x - radius * 0.018f, center.y + radius * 0.14f)
+                    lineTo(center.x - radius * 0.028f, center.y)
                     close()
                 },
                 MARK,
             )
         }
-        drawCircle(HUB, r * 0.055f)
-        drawCircle(BEZEL_EDGE, r * 0.055f, style = Stroke(1.dp.toPx()))
+        drawCircle(HUB, radius * 0.055f)
+        drawCircle(BEZEL_EDGE, radius * 0.055f, style = Stroke(1.dp.toPx()))
     }
 }
 

@@ -104,7 +104,7 @@ fun StatusScreen(onTab: (TopTab) -> Unit, onSky: () -> Unit, onNmea: () -> Unit,
 
 @Composable
 private fun StatusContent(top: Dp, bottom: Dp, onSky: () -> Unit, onNmea: () -> Unit, onScatter: () -> Unit, onDisturbance: (Disturbance) -> Unit) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     val context = LocalContext.current
     val state by context.container.gnss.state.collectAsStateWithLifecycle()
     val view = LocalView.current
@@ -150,12 +150,12 @@ private fun StatusContent(top: Dp, bottom: Dp, onSky: () -> Unit, onNmea: () -> 
                             else -> R.string.status_searching
                         },
                     ),
-                    color = if (state.hasFix) c.accent else c.text,
+                    color = if (state.hasFix) colors.accent else colors.text,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                 )
                 if (state.enabled) {
-                    Text(stringResource(R.string.status_signals, state.usedCount, state.signals.size), color = c.muted, fontSize = 14.sp)
+                    Text(stringResource(R.string.status_signals, state.usedCount, state.signals.size), color = colors.muted, fontSize = 14.sp)
                 }
             }
             // The same satellites on a plot of the sky.
@@ -179,7 +179,7 @@ private fun StatusContent(top: Dp, bottom: Dp, onSky: () -> Unit, onNmea: () -> 
         }
 
         if (state.signals.isEmpty()) {
-            Text(stringResource(if (state.restarted) R.string.status_restarted else R.string.status_no_signals), color = c.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 4.dp))
+            Text(stringResource(if (state.restarted) R.string.status_restarted else R.string.status_no_signals), color = colors.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 4.dp))
             return@Column
         }
 
@@ -196,7 +196,7 @@ private fun StatusContent(top: Dp, bottom: Dp, onSky: () -> Unit, onNmea: () -> 
             SignalLegend(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp))
         }
         Group { SignalTable(shown) }
-        Text(stringResource(R.string.status_flags_hint), color = c.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
+        Text(stringResource(R.string.status_flags_hint), color = colors.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
     }
 }
 
@@ -206,8 +206,8 @@ private fun fixStats(state: GnssState, format: CoordinateFormat): List<Pair<Stri
     val fix = state.fix?.takeIf { state.hasFix }
     // Without a fix the receiver reports a placeholder DOP.
     val dop = state.dop?.takeIf { state.hasFix }
-    val metres = @Composable { v: Double? -> v?.let { lengthText(it) } ?: NO_VALUE }
-    val accuracy = @Composable { v: Float? -> v?.let { accuracyText(it) } ?: NO_VALUE }
+    val metres = @Composable { value: Double? -> value?.let { lengthText(it) } ?: NO_VALUE }
+    val accuracy = @Composable { value: Float? -> value?.let { accuracyText(it) } ?: NO_VALUE }
     return listOf(
         stringResource(R.string.label_latitude) to (fix?.let { Coordinates.latitude(it.latitude, format) } ?: NO_VALUE),
         stringResource(R.string.label_longitude) to (fix?.let { Coordinates.longitude(it.longitude, format) } ?: NO_VALUE),
@@ -229,7 +229,7 @@ private val UTC_TIME = DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneOffs
 /** A bar per signal: height and colour are C/N0, none where nothing is heard; the labels of signals outside the fix are muted. */
 @Composable
 private fun SignalBars(signals: List<Signal>) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     Row(
         Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -237,7 +237,7 @@ private fun SignalBars(signals: List<Signal>) {
     ) {
         for (signal in signals) {
             Column(Modifier.width(30.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(if (signal.isHeard) signal.cn0DbHz.decimals(0) else NO_VALUE, color = c.muted, fontSize = 10.sp, style = tabular(), maxLines = 1)
+                Text(if (signal.isHeard) signal.cn0DbHz.decimals(0) else NO_VALUE, color = colors.muted, fontSize = 10.sp, style = tabular(), maxLines = 1)
                 Box(Modifier.height(96.dp), contentAlignment = Alignment.BottomCenter) {
                     if (signal.isHeard) {
                         Box(
@@ -245,12 +245,12 @@ private fun SignalBars(signals: List<Signal>) {
                                 .width(14.dp)
                                 .fillMaxHeight((signal.cn0DbHz / CN0_FULL).coerceIn(0.02f, 1f))
                                 .clip(RoundedCornerShape(4.dp))
-                                .background(c.bright(signalColor(signal.cn0DbHz))),
+                                .background(colors.bright(signalColor(signal.cn0DbHz))),
                         )
                     }
                 }
-                Text(signal.label, color = if (signal.usedInFix) c.text else c.muted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                Text(signal.band.orEmpty(), color = c.muted, fontSize = 9.sp, maxLines = 1)
+                Text(signal.label, color = if (signal.usedInFix) colors.text else colors.muted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(signal.band.orEmpty(), color = colors.muted, fontSize = 9.sp, maxLines = 1)
             }
         }
     }
@@ -258,7 +258,7 @@ private fun SignalBars(signals: List<Signal>) {
 
 @Composable
 private fun SignalTable(signals: List<Signal>) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     @Composable
     fun line(cells: List<String>, header: Boolean, used: Boolean = false) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = if (header) 12.dp else 9.dp)) {
@@ -266,9 +266,9 @@ private fun SignalTable(signals: List<Signal>) {
                 Text(
                     cell,
                     color = when {
-                        header -> c.muted
-                        i == 0 && used -> c.accent
-                        else -> c.text
+                        header -> colors.muted
+                        i == 0 && used -> colors.accent
+                        else -> colors.text
                     },
                     fontSize = if (header) 12.sp else 14.sp,
                     fontWeight = if (i == 0 && !header) FontWeight.SemiBold else FontWeight.Normal,

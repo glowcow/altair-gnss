@@ -46,12 +46,12 @@ import kotlin.math.sin
 /** The reading in the middle of a dial; [drop] sets it lower, [captionDrop] the caption lower under the value. */
 @Composable
 private fun DialReading(value: String, caption: String, large: Boolean, drop: Dp = 0.dp, captionDrop: Dp = 0.dp) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     Column(Modifier.offset(y = drop), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, color = c.text, fontSize = if (large) 64.sp else 34.sp, fontWeight = FontWeight.Bold, style = tabular(), maxLines = 1)
+        Text(value, color = colors.text, fontSize = if (large) 64.sp else 34.sp, fontWeight = FontWeight.Bold, style = tabular(), maxLines = 1)
         Text(
             caption,
-            color = c.muted,
+            color = colors.muted,
             fontSize = if (large) 22.sp else 14.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
@@ -66,13 +66,13 @@ private fun DialReading(value: String, caption: String, large: Boolean, drop: Dp
  */
 @Composable
 fun Compass(heading: Float?, modifier: Modifier = Modifier, large: Boolean = false) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     val measurer = rememberTextMeasurer()
     val cardinals = listOf(R.string.sky_north, R.string.sky_east, R.string.sky_south, R.string.sky_west).map { stringResource(it) }
     val points = compassPoints()
     val card = animatedTurn(heading)
-    val letter = TextStyle(color = c.text, fontSize = if (large) 20.sp else 13.sp, fontFamily = AppFont, fontWeight = FontWeight.Bold)
-    val degree = TextStyle(color = c.muted, fontSize = 12.sp, fontFamily = AppFont)
+    val letter = TextStyle(color = colors.text, fontSize = if (large) 20.sp else 13.sp, fontFamily = AppFont, fontWeight = FontWeight.Bold)
+    val degree = TextStyle(color = colors.muted, fontSize = 12.sp, fontFamily = AppFont)
 
     Box(modifier.fillMaxWidth().aspectRatio(1f).padding(start = 12.dp, end = 12.dp, top = 12.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
@@ -90,7 +90,7 @@ fun Compass(heading: Float?, modifier: Modifier = Modifier, large: Boolean = fal
                     val major = degrees % 30 == 0
                     rotate(degrees.toFloat()) {
                         drawLine(
-                            if (major) c.muted else c.line,
+                            if (major) colors.muted else colors.line,
                             Offset(center.x, center.y - radius),
                             Offset(center.x, center.y - radius + (if (major) 9 else 5).dp.toPx() * grow),
                             (if (major) 2 else 1).dp.toPx(),
@@ -106,16 +106,16 @@ fun Compass(heading: Float?, modifier: Modifier = Modifier, large: Boolean = fal
                     }
                 }
                 cardinals.forEachIndexed { i, name ->
-                    val layout = measurer.measure(name, if (i == 0) letter.copy(color = c.accent) else letter)
+                    val layout = measurer.measure(name, if (i == 0) letter.copy(color = colors.accent) else letter)
                     rotate(i * 90f) {
                         drawText(layout, topLeft = Offset(center.x - layout.size.width / 2, top(layout, letter)))
                     }
                 }
             }
-            drawLine(c.accent, Offset(center.x, center.y - radius - 8.dp.toPx()), Offset(center.x, center.y - radius + 10.dp.toPx() * grow), 3.dp.toPx(), StrokeCap.Round)
+            drawLine(colors.accent, Offset(center.x, center.y - radius - 8.dp.toPx()), Offset(center.x, center.y - radius + 10.dp.toPx() * grow), 3.dp.toPx(), StrokeCap.Round)
             // The ring keeps the reading apart from the turning card.
-            drawCircle(c.groupBg, ring)
-            drawCircle(c.line, ring, style = Stroke(1.dp.toPx()))
+            drawCircle(colors.groupBg, ring)
+            drawCircle(colors.line, ring, style = Stroke(1.dp.toPx()))
         }
         DialReading(
             heading?.let { stringResource(R.string.unit_degrees, (it.roundToInt() % 360).toString()) } ?: NO_VALUE,
@@ -134,11 +134,11 @@ fun Compass(heading: Float?, modifier: Modifier = Modifier, large: Boolean = fal
 @Composable
 fun Speedometer(mps: Float?, modifier: Modifier = Modifier, large: Boolean = false) {
     val speed = mps?.let { (it * LocalUnits.current.speed.perMps).toFloat() }
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     val measurer = rememberTextMeasurer()
     val full = SPEED_SCALES.firstOrNull { (speed ?: 0f) <= it } ?: SPEED_SCALES.last()
     val filled by animateFloatAsState(((speed ?: 0f) / full).coerceIn(0f, 1f), label = "speed")
-    val scale = TextStyle(color = c.muted, fontSize = if (large) 14.sp else 11.sp, fontFamily = AppFont)
+    val scale = TextStyle(color = colors.muted, fontSize = if (large) 14.sp else 11.sp, fontFamily = AppFont)
 
     Box(modifier.fillMaxWidth().aspectRatio(1f).padding(start = 12.dp, end = 12.dp, top = 12.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
@@ -146,17 +146,17 @@ fun Speedometer(mps: Float?, modifier: Modifier = Modifier, large: Boolean = fal
             val radius = size.minDimension / 2 - 8.dp.toPx() - width / 2
             val topLeft = Offset(center.x - radius, center.y - radius)
             val arc = Size(radius * 2, radius * 2)
-            drawArc(c.line, ARC_START, ARC_SWEEP, false, topLeft, arc, style = Stroke(width, cap = StrokeCap.Round))
-            if (filled > 0f) drawArc(c.accent, ARC_START, ARC_SWEEP * filled, false, topLeft, arc, style = Stroke(width, cap = StrokeCap.Round))
+            drawArc(colors.line, ARC_START, ARC_SWEEP, false, topLeft, arc, style = Stroke(width, cap = StrokeCap.Round))
+            if (filled > 0f) drawArc(colors.accent, ARC_START, ARC_SWEEP * filled, false, topLeft, arc, style = Stroke(width, cap = StrokeCap.Round))
             // Figures of the scale, inside the arc: its ends on the small dial, every quarter on the large one.
             val steps = if (large) 4 else 1
             for (step in 0..steps) {
-                val a = Math.toRadians((ARC_START + ARC_SWEEP * step / steps).toDouble())
+                val angle = Math.toRadians((ARC_START + ARC_SWEEP * step / steps).toDouble())
                 val at = radius - width / 2 - (if (large) 20 else 13).dp.toPx()
                 // A quarter of the scale of 10 is 2.5, not 2.
                 val figure = full.toFloat() * step / steps
                 val layout = measurer.measure(if (figure % 1f == 0f) figure.toInt().toString() else figure.decimals(1), scale)
-                drawText(layout, topLeft = Offset(center.x + at * cos(a).toFloat() - layout.size.width / 2, center.y + at * sin(a).toFloat() - layout.size.height / 2))
+                drawText(layout, topLeft = Offset(center.x + at * cos(angle).toFloat() - layout.size.width / 2, center.y + at * sin(angle).toFloat() - layout.size.height / 2))
             }
         }
         DialReading(speed?.decimals(if (speed < 100f) 1 else 0) ?: NO_VALUE, speedLabel(), large)

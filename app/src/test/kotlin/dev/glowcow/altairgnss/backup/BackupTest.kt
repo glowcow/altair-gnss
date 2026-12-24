@@ -58,22 +58,22 @@ class BackupTest {
         assertEquals(settings, manifest.settings)
         assertEquals("0.2.1", manifest.app)
 
-        val points = BackupArchive.points(File(into, BackupArchive.trackFile(1000)), trackId = 42)
+        val points = BackupArchive.points(File(into, BackupArchive.trackFile(1000)))
         assertEquals(
             listOf(
-                Point(trackId = 42, timeMs = 1000, altitude = 412.5, hpa = 965.25, latitude = 46.5, longitude = 8.0, speed = 1.5f),
-                Point(trackId = 42, timeMs = 2000, altitude = 410.0, hpa = null),
+                Point(trackId = 0, timeMs = 1000, altitude = 412.5, hpa = 965.25, latitude = 46.5, longitude = 8.0, speed = 1.5f),
+                Point(trackId = 0, timeMs = 2000, altitude = 410.0, hpa = null),
             ),
             points,
         )
-        assertEquals(-3.25, BackupArchive.points(File(into, BackupArchive.trackFile(9000)), 1).single().altitude, 0.0)
+        assertEquals(-3.25, BackupArchive.points(File(into, BackupArchive.trackFile(9000))).single().altitude, 0.0)
     }
 
     @Test
     fun badLinesOfARecordingAreLeftOut() {
         val file = tmp.newFile("t.csv")
         file.writeText("1000,10.5,,,,\nnot a line\n2000,NaN,,,,\n3000,11.0,1000.0,95.0,8.0,2.0\n")
-        val points = BackupArchive.points(file, 1)
+        val points = BackupArchive.points(file)
         assertEquals(listOf(1000L, 3000L), points.map { it.timeMs })
         // A latitude beyond the pole is dropped, the rest of the line stays.
         assertEquals(null, points[1].latitude)
@@ -132,5 +132,13 @@ class BackupTest {
         assertFalse(error is WrongPasswordException)
         // A file cut short does not pass for a whole one.
         assertThrows(IOException::class.java) { open(sealed.copyOf(sealed.size - 70_000), "right") }
+    }
+
+    /** Sealed by the first versions, whose key took 200 000 rounds. */
+    @Test
+    fun aBackupOfTheFirstVersionsStillOpens() {
+        val sealed = "414c54414952010a000102030405060708090a0b0c0d0e0f0102030480000014932dd410b434ad8a59b5cca5697cc01ef3c408fb".hexToByteArray()
+        assertTrue(BackupCrypto.isEncrypted(sealed))
+        assertArrayEquals("kept".toByteArray(), open(sealed, "right"))
     }
 }

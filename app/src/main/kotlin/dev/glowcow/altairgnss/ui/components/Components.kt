@@ -43,7 +43,7 @@ enum class TopTab(val icon: ImageVector, val label: Int) {
 /** The round button that floats over a tab's page, 20 dp above what the island at the bottom takes. */
 @Composable
 fun BoxScope.FloatingButton(icon: ImageVector, description: String, bottom: Dp, onClick: () -> Unit) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     Box(
         Modifier
             .align(Alignment.BottomEnd)
@@ -51,20 +51,20 @@ fun BoxScope.FloatingButton(icon: ImageVector, description: String, bottom: Dp, 
             .size(56.dp)
             .shadow(10.dp, CircleShape)
             .clip(CircleShape)
-            .background(c.text)
+            .background(colors.text)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, description, tint = c.bg, modifier = Modifier.size(22.dp))
+        Icon(icon, description, tint = colors.bg, modifier = Modifier.size(22.dp))
     }
 }
 
 @Composable
 fun BottomBar(current: TopTab, onSelect: (TopTab) -> Unit) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     IslandIcons {
         for (tab in TopTab.entries) {
-            IconButton48(tab.icon, stringResource(tab.label), tint = if (tab == current) c.text else c.muted, size = 24.dp) { onSelect(tab) }
+            IconButton48(tab.icon, stringResource(tab.label), tint = if (tab == current) colors.text else colors.muted, size = 24.dp) { onSelect(tab) }
         }
     }
 }

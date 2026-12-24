@@ -128,23 +128,23 @@ internal fun boxBlur(pixels: IntArray, width: Int, height: Int, radius: Int) {
     val line = IntArray(maxOf(width, height))
     fun pass(count: Int, length: Int, index: (Int, Int) -> Int) {
         for (row in 0 until count) {
-            var r = 0
-            var g = 0
-            var b = 0
+            var red = 0
+            var green = 0
+            var blue = 0
             for (i in -radius..radius) {
-                val p = pixels[index(row, i.coerceIn(0, length - 1))]
-                r += p shr 16 and 0xFF
-                g += p shr 8 and 0xFF
-                b += p and 0xFF
+                val pixel = pixels[index(row, i.coerceIn(0, length - 1))]
+                red += pixel shr 16 and 0xFF
+                green += pixel shr 8 and 0xFF
+                blue += pixel and 0xFF
             }
             val window = 2 * radius + 1
             for (i in 0 until length) {
-                line[i] = (0xFF shl 24) or (r / window shl 16) or (g / window shl 8) or (b / window)
+                line[i] = (0xFF shl 24) or (red / window shl 16) or (green / window shl 8) or (blue / window)
                 val leaving = pixels[index(row, (i - radius).coerceIn(0, length - 1))]
                 val entering = pixels[index(row, (i + radius + 1).coerceIn(0, length - 1))]
-                r += (entering shr 16 and 0xFF) - (leaving shr 16 and 0xFF)
-                g += (entering shr 8 and 0xFF) - (leaving shr 8 and 0xFF)
-                b += (entering and 0xFF) - (leaving and 0xFF)
+                red += (entering shr 16 and 0xFF) - (leaving shr 16 and 0xFF)
+                green += (entering shr 8 and 0xFF) - (leaving shr 8 and 0xFF)
+                blue += (entering and 0xFF) - (leaving and 0xFF)
             }
             for (i in 0 until length) pixels[index(row, i)] = line[i]
         }

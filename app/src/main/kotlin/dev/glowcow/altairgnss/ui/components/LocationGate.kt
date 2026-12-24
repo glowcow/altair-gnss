@@ -35,7 +35,7 @@ private fun Context.hasFineLocation() =
 /** Shows [content] once the precise location permission is granted, and the way to grant it until then. */
 @Composable
 fun LocationGate(top: Dp, content: @Composable () -> Unit) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     val context = LocalContext.current
     var granted by remember { mutableStateOf(context.hasFineLocation()) }
     // After a refusal the system may stop showing its dialog, so the button leads to the app settings.
@@ -55,8 +55,8 @@ fun LocationGate(top: Dp, content: @Composable () -> Unit) {
     }
     Column(Modifier.padding(horizontal = 16.dp).padding(top = top), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.location_title), color = c.text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text(stringResource(R.string.location_text), color = c.muted, fontSize = 14.sp)
+            Text(stringResource(R.string.location_title), color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.location_text), color = colors.muted, fontSize = 14.sp)
         }
         Group {
             if (refused) {

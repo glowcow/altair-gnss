@@ -97,17 +97,17 @@ class SettingsStore(private val context: Context) {
     private val temperatureKey = doublePreferencesKey("calibration_temperature")
     private val baseKey = doublePreferencesKey("calibration_base")
 
-    val altimeter: Flow<AltimeterPrefs> = context.dataStore.data.map { p ->
+    val altimeter: Flow<AltimeterPrefs> = context.dataStore.data.map { prefs ->
         AltimeterPrefs(
-            source = p[sourceKey]?.let { runCatching { AltitudeSource.valueOf(it) }.getOrNull() } ?: AltitudeSource.AUTO,
-            calibration = p[referenceKey]?.let { reference ->
+            source = prefs[sourceKey]?.let { runCatching { AltitudeSource.valueOf(it) }.getOrNull() } ?: AltitudeSource.AUTO,
+            calibration = prefs[referenceKey]?.let { reference ->
                 Calibration(
                     referenceHpa = reference,
-                    timeMs = p[calibratedKey] ?: 0,
-                    accuracy = p[accuracyKey],
-                    kind = p[kindKey]?.let { runCatching { CalibrationKind.valueOf(it) }.getOrNull() } ?: CalibrationKind.ALTITUDE,
-                    temperatureC = p[temperatureKey],
-                    baseAltitude = p[baseKey],
+                    timeMs = prefs[calibratedKey] ?: 0,
+                    accuracy = prefs[accuracyKey],
+                    kind = prefs[kindKey]?.let { runCatching { CalibrationKind.valueOf(it) }.getOrNull() } ?: CalibrationKind.ALTITUDE,
+                    temperatureC = prefs[temperatureKey],
+                    baseAltitude = prefs[baseKey],
                 )
             },
         )
@@ -124,47 +124,47 @@ class SettingsStore(private val context: Context) {
         if (calibration.baseAltitude != null) it[baseKey] = calibration.baseAltitude else it.remove(baseKey)
     }
 
-    val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
+    val settings: Flow<AppSettings> = context.dataStore.data.map { prefs ->
         AppSettings(
-            theme = p[themeKey]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
-            palette = p[paletteKey]?.let { runCatching { Palette.valueOf(it) }.getOrNull() } ?: Palette.CLASSIC,
-            coordinates = p[coordinatesKey]?.let { runCatching { CoordinateFormat.valueOf(it) }.getOrNull() } ?: CoordinateFormat.DD,
-            length = p[lengthKey]?.let { runCatching { LengthUnit.valueOf(it) }.getOrNull() } ?: LengthUnit.METRES,
-            speed = p[speedKey]?.let { runCatching { SpeedUnit.valueOf(it) }.getOrNull() } ?: SpeedUnit.KMH,
-            keepScreenOn = p[keepScreenOnKey] ?: true,
-            startTab = p[startTabKey] ?: "STATUS",
-            trueNorth = p[trueNorthKey] ?: true,
-            appUpdate = p[appUpdateKey] ?: false,
-            mapTiles = p[mapTilesKey] ?: false,
-            recordPosition = p[recordPositionKey] ?: true,
-            networkPosition = p[networkPositionKey] ?: false,
-            movingKmh = p[movingKey] ?: 3,
-            steadyFixSeconds = p[steadyFixKey] ?: 15,
-            recordSeconds = p[recordSecondsKey] ?: 1,
-            trackZero = p[trackZeroKey]?.let { runCatching { TrackZero.valueOf(it) }.getOrNull() } ?: TrackZero.LOWEST,
-            gainWatch = p[gainWatchKey] ?: false,
+            theme = prefs[themeKey]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
+            palette = prefs[paletteKey]?.let { runCatching { Palette.valueOf(it) }.getOrNull() } ?: Palette.CLASSIC,
+            coordinates = prefs[coordinatesKey]?.let { runCatching { CoordinateFormat.valueOf(it) }.getOrNull() } ?: CoordinateFormat.DD,
+            length = prefs[lengthKey]?.let { runCatching { LengthUnit.valueOf(it) }.getOrNull() } ?: LengthUnit.METRES,
+            speed = prefs[speedKey]?.let { runCatching { SpeedUnit.valueOf(it) }.getOrNull() } ?: SpeedUnit.KMH,
+            keepScreenOn = prefs[keepScreenOnKey] ?: true,
+            startTab = prefs[startTabKey] ?: "STATUS",
+            trueNorth = prefs[trueNorthKey] ?: true,
+            appUpdate = prefs[appUpdateKey] ?: false,
+            mapTiles = prefs[mapTilesKey] ?: false,
+            recordPosition = prefs[recordPositionKey] ?: true,
+            networkPosition = prefs[networkPositionKey] ?: false,
+            movingKmh = prefs[movingKey] ?: 3,
+            steadyFixSeconds = prefs[steadyFixKey] ?: 15,
+            recordSeconds = prefs[recordSecondsKey] ?: 1,
+            trackZero = prefs[trackZeroKey]?.let { runCatching { TrackZero.valueOf(it) }.getOrNull() } ?: TrackZero.LOWEST,
+            gainWatch = prefs[gainWatchKey] ?: false,
         )
     }
 
     /** Replaces every setting at once, as when a backup is restored. */
-    suspend fun restore(s: AppSettings) = context.dataStore.edit {
-        it[themeKey] = s.theme.name
-        it[paletteKey] = s.palette.name
-        it[coordinatesKey] = s.coordinates.name
-        it[lengthKey] = s.length.name
-        it[speedKey] = s.speed.name
-        it[keepScreenOnKey] = s.keepScreenOn
-        it[startTabKey] = s.startTab
-        it[trueNorthKey] = s.trueNorth
-        it[appUpdateKey] = s.appUpdate
-        it[mapTilesKey] = s.mapTiles
-        it[recordPositionKey] = s.recordPosition
-        it[networkPositionKey] = s.networkPosition
-        it[movingKey] = s.movingKmh
-        it[steadyFixKey] = s.steadyFixSeconds
-        it[recordSecondsKey] = s.recordSeconds
-        it[trackZeroKey] = s.trackZero.name
-        it[gainWatchKey] = s.gainWatch
+    suspend fun restore(restored: AppSettings) = context.dataStore.edit {
+        it[themeKey] = restored.theme.name
+        it[paletteKey] = restored.palette.name
+        it[coordinatesKey] = restored.coordinates.name
+        it[lengthKey] = restored.length.name
+        it[speedKey] = restored.speed.name
+        it[keepScreenOnKey] = restored.keepScreenOn
+        it[startTabKey] = restored.startTab
+        it[trueNorthKey] = restored.trueNorth
+        it[appUpdateKey] = restored.appUpdate
+        it[mapTilesKey] = restored.mapTiles
+        it[recordPositionKey] = restored.recordPosition
+        it[networkPositionKey] = restored.networkPosition
+        it[movingKey] = restored.movingKmh
+        it[steadyFixKey] = restored.steadyFixSeconds
+        it[recordSecondsKey] = restored.recordSeconds
+        it[trackZeroKey] = restored.trackZero.name
+        it[gainWatchKey] = restored.gainWatch
     }
 
     suspend fun setTheme(mode: ThemeMode) = context.dataStore.edit { it[themeKey] = mode.name }

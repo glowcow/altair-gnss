@@ -49,7 +49,7 @@ private enum class ScatterSheet { REFERENCE, COORDINATES }
  */
 @Composable
 fun ScatterScreen(onBack: () -> Unit) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     val gnss by LocalContext.current.container.gnss.state.collectAsStateWithLifecycle()
     var fixes by remember { mutableStateOf(emptyList<GeoPoint>()) }
     // Null counts from the mean of the fixes.
@@ -61,19 +61,19 @@ fun ScatterScreen(onBack: () -> Unit) {
         if (fix != null) fixes = (fixes + GeoPoint(fix.latitude, fix.longitude, fix.mslAltitude ?: fix.altitude)).takeLast(MAX_FIXES)
     }
     val reference = fixed ?: remember(fixes) { Scatter.mean(fixes) }
-    val offsets = remember(fixes, reference) { reference?.let { r -> fixes.map { Scatter.offset(it, r) } }.orEmpty() }
+    val offsets = remember(fixes, reference) { reference?.let { middle -> fixes.map { Scatter.offset(it, middle) } }.orEmpty() }
     val stats = remember(offsets) { Scatter.stats(offsets) }
     // The plot grows by steps, so it does not rescale with every fix.
     val ring = RINGS.firstOrNull { it >= (stats?.max ?: 0.0) } ?: RINGS.last()
     val points = compassPoints()
 
     DetailScreen(stringResource(R.string.tools_scatter), onBack) {
-        val metres = @Composable { v: Double? -> v?.let { lengthText(it) } ?: NO_VALUE }
+        val metres = @Composable { value: Double? -> value?.let { lengthText(it) } ?: NO_VALUE }
         Group {
             ScatterPlot(offsets, ring, Modifier.padding(14.dp))
             Text(
                 if (stats == null) stringResource(R.string.scatter_no_fix) else stringResource(R.string.scatter_ring, lengthText(ring, 0)),
-                color = c.muted,
+                color = colors.muted,
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
@@ -103,7 +103,7 @@ fun ScatterScreen(onBack: () -> Unit) {
             GroupDivider()
             GroupRow(stringResource(R.string.scatter_reset), subtitle = stringResource(R.string.scatter_reset_hint), onClick = { fixes = emptyList() })
         }
-        Text(stringResource(R.string.scatter_hint), color = c.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
+        Text(stringResource(R.string.scatter_hint), color = colors.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
     }
 
     when (sheet) {
@@ -124,22 +124,22 @@ fun ScatterScreen(onBack: () -> Unit) {
 /** Dots on a target with north up; [ring] is the distance of its rim, metres. The latest fix is the solid dot. */
 @Composable
 private fun ScatterPlot(offsets: List<Offset3>, ring: Double, modifier: Modifier = Modifier) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     val description = stringResource(R.string.scatter_description)
     Canvas(modifier.fillMaxWidth().aspectRatio(1f).semantics { contentDescription = description }) {
         val rim = size.minDimension / 2 - 6.dp.toPx()
-        for (part in 1..4) drawCircle(c.line, rim * part / 4, style = Stroke(1.dp.toPx()))
-        drawLine(c.line, Offset(center.x - rim, center.y), Offset(center.x + rim, center.y), 1.dp.toPx())
-        drawLine(c.line, Offset(center.x, center.y - rim), Offset(center.x, center.y + rim), 1.dp.toPx())
+        for (part in 1..4) drawCircle(colors.line, rim * part / 4, style = Stroke(1.dp.toPx()))
+        drawLine(colors.line, Offset(center.x - rim, center.y), Offset(center.x + rim, center.y), 1.dp.toPx())
+        drawLine(colors.line, Offset(center.x, center.y - rim), Offset(center.x, center.y + rim), 1.dp.toPx())
         fun at(offset: Offset3): Offset {
             // A fix beyond the rim is drawn on it.
             val scale = (rim / ring) * (ring / offset.distance).coerceAtMost(1.0)
             return Offset(center.x + (offset.east * scale).toFloat(), center.y - (offset.north * scale).toFloat())
         }
-        for (offset in offsets) drawCircle(c.accent.copy(alpha = 0.35f), 3.dp.toPx(), at(offset))
+        for (offset in offsets) drawCircle(colors.accent.copy(alpha = 0.35f), 3.dp.toPx(), at(offset))
         offsets.lastOrNull()?.let {
-            drawCircle(c.group, 7.dp.toPx(), at(it))
-            drawCircle(c.accent, 5.dp.toPx(), at(it))
+            drawCircle(colors.group, 7.dp.toPx(), at(it))
+            drawCircle(colors.accent, 5.dp.toPx(), at(it))
         }
     }
 }

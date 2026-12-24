@@ -2,10 +2,7 @@
 <resources>
     <color name="ground">#F1F1F1</color>
 
-    <!-- Brand palette of the launcher icon and the splash screen. -->
+    <!-- Brand palette: the splash screen and the daylight map. -->
     <color name="altair_navy">#0B1630</color>
-    <color name="altair_steel">#3B5683</color>
-    <color name="altair_ice">#9FB7D9</color>
     <color name="altair_gold">#FFD36B</color>
-    <color name="altair_gold_dim">#5E5226</color>
 </resources>

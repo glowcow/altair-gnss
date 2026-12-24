@@ -183,19 +183,19 @@ object Profile {
         val way = PathLength()
         val gapMs = maxOf(GAP_MS, pace(points) * 5 / 2)
         val laid = mutableListOf<PathPoint>()
-        placed.forEachIndexed { n, i ->
+        placed.forEachIndexed { order, i ->
             val point = points[i]
             val before = way.metres
             way.add(point.latitude!!, point.longitude!!, point.accuracy)
-            val gap = n > 0 && point.timeMs - points[placed[n - 1]].timeMs > gapMs
+            val gap = order > 0 && point.timeMs - points[placed[order - 1]].timeMs > gapMs
             if (gap) {
                 // The points with no place stand along the straight way across, each at its own altitude.
-                val from = placed[n - 1]
+                val from = placed[order - 1]
                 for (j in from + 1 until i) {
                     val part = (points[j].timeMs - points[from].timeMs).toDouble() / (point.timeMs - points[from].timeMs)
                     laid += PathPoint(
-                        offsets[n - 1].east + (offsets[n].east - offsets[n - 1].east) * part - centreEast,
-                        offsets[n - 1].north + (offsets[n].north - offsets[n - 1].north) * part - centreNorth,
+                        offsets[order - 1].east + (offsets[order].east - offsets[order - 1].east) * part - centreEast,
+                        offsets[order - 1].north + (offsets[order].north - offsets[order - 1].north) * part - centreNorth,
                         altitudes[j] - lowest,
                         null,
                         altitudes[j],
@@ -206,8 +206,8 @@ object Profile {
                 }
             }
             laid += PathPoint(
-                offsets[n].east - centreEast,
-                offsets[n].north - centreNorth,
+                offsets[order].east - centreEast,
+                offsets[order].north - centreNorth,
                 altitudes[i] - lowest,
                 point.speed,
                 altitudes[i],
@@ -281,11 +281,11 @@ object Profile {
     internal fun enclosingCentre(points: List<Pair<Double, Double>>): Pair<Double, Double> {
         fun far(x: Double, y: Double) = points.maxBy { hypot(it.first - x, it.second - y) }
         fun reach(x: Double, y: Double) = points.maxOf { hypot(it.first - x, it.second - y) }
-        val a = far(points.first().first, points.first().second)
-        val b = far(a.first, a.second)
-        var x = (a.first + b.first) / 2
-        var y = (a.second + b.second) / 2
-        var radius = hypot(a.first - b.first, a.second - b.second) / 2
+        val first = far(points.first().first, points.first().second)
+        val second = far(first.first, first.second)
+        var x = (first.first + second.first) / 2
+        var y = (first.second + second.second) / 2
+        var radius = hypot(first.first - second.first, first.second - second.second) / 2
         for ((px, py) in points) {
             val distance = hypot(px - x, py - y)
             if (distance > radius) {

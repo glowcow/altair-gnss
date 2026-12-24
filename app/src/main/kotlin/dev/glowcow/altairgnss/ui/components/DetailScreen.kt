@@ -39,11 +39,11 @@ import dev.glowcow.altairgnss.ui.theme.AltairTheme
  */
 @Composable
 fun DetailScreen(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     val page = rememberGraphicsLayer()
     var header by remember { mutableIntStateOf(0) }
     val scroll = rememberScrollState()
-    Box(Modifier.fillMaxSize().background(c.groupBg)) {
+    Box(Modifier.fillMaxSize().background(colors.groupBg)) {
         Box(
             Modifier.fillMaxSize().drawWithContent {
                 page.record { this@drawWithContent.drawContent() }
@@ -66,7 +66,7 @@ fun DetailScreen(title: String, onBack: () -> Unit, content: @Composable ColumnS
             Modifier
                 .fillMaxWidth()
                 .onSizeChanged { header = it.height }
-                .frosted(page, c.groupBg) { Offset.Zero }
+                .frosted(page, colors.groupBg) { Offset.Zero }
                 .solid()
                 .statusBarsPadding(),
         ) {

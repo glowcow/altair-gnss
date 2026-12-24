@@ -111,7 +111,7 @@ fun RecordScreen(onTab: (TopTab) -> Unit, onOpen: (Long) -> Unit, onYear: (Int) 
             if (running != null) {
                 FloatingButton(AltairIcons.Plus, stringResource(R.string.mark_add), bottom) {
                     markedAt = running.elapsedMs
-                    marking = System.currentTimeMillis()
+                    marking = container.recorder.now()
                 }
             }
         },
@@ -134,7 +134,7 @@ fun RecordScreen(onTab: (TopTab) -> Unit, onOpen: (Long) -> Unit, onYear: (Int) 
 
 @Composable
 private fun RecordContent(top: Dp, bottom: Dp, onOpen: (Long) -> Unit, onYear: (Int) -> Unit) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     val context = LocalContext.current
     val container = context.container
     val recorder = container.recorder
@@ -164,9 +164,9 @@ private fun RecordContent(top: Dp, bottom: Dp, onOpen: (Long) -> Unit, onYear: (
     val sourceName = stringResource(SOURCES.first { it.first == altimeter.source }.second)
     val fix = gnss.fix?.takeIf { gnss.hasFix }
 
-    val from = @Composable { v: Double? -> v?.let { signedLengthText(it) } ?: NO_VALUE }
-    val metres = @Composable { v: Double? -> v?.let { lengthText(it) } ?: NO_VALUE }
-    val speed = @Composable { v: Float? -> v?.let { speedText(it) } ?: NO_VALUE }
+    val from = @Composable { value: Double? -> value?.let { signedLengthText(it) } ?: NO_VALUE }
+    val metres = @Composable { value: Double? -> value?.let { lengthText(it) } ?: NO_VALUE }
+    val speed = @Composable { value: Float? -> value?.let { speedText(it) } ?: NO_VALUE }
 
     Column(
         // While it records, the page ends clear of the button that floats over it.
@@ -210,13 +210,13 @@ private fun RecordContent(top: Dp, bottom: Dp, onOpen: (Long) -> Unit, onYear: (
             RecordButton(stringResource(R.string.recording_stop_short), enabled = recording, mark = Mark.STOP, Modifier.weight(1f), recorder::stop)
         }
         progress?.waitingSeconds?.let { left ->
-            Text(stringResource(R.string.recording_waiting, left), color = c.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 4.dp))
+            Text(stringResource(R.string.recording_waiting, left), color = colors.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 4.dp))
         }
         // A position there is, but too coarse to start a track on: say so, or the wait looks stuck.
         progress?.coarse?.let { off ->
             Text(
                 stringResource(R.string.recording_waiting_coarse, lengthText(off.toDouble(), 0), lengthText(Recorder.BLEND_ACCURACY.toDouble(), 0)),
-                color = c.muted,
+                color = colors.muted,
                 fontSize = 14.sp,
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
@@ -260,7 +260,7 @@ private fun RecordContent(top: Dp, bottom: Dp, onOpen: (Long) -> Unit, onYear: (
         Column(Modifier.heightIn(min = screen - top - bottom - 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionHeading(stringResource(R.string.recordings))
             if (list.isEmpty()) {
-                Text(stringResource(R.string.recordings_empty), color = c.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 4.dp))
+                Text(stringResource(R.string.recordings_empty), color = colors.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 4.dp))
                 return@Column
             }
             // The kinds there are, the most used first; picking some shows only them, picking none shows all.
@@ -333,10 +333,10 @@ private enum class Mark { RECORD, WAITING, RUNNING, STOP }
  */
 @Composable
 private fun RecordButton(text: String, enabled: Boolean, mark: Mark, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     val primary = mark != Mark.STOP
     // Stop with nothing to stop keeps its ground and only quiets what is written on it.
-    val content = if (primary) c.bg else if (enabled) c.text else c.muted.copy(alpha = 0.6f)
+    val content = if (primary) colors.bg else if (enabled) colors.text else colors.muted.copy(alpha = 0.6f)
     val pulsing = mark == Mark.WAITING || mark == Mark.RUNNING
     val beat by rememberInfiniteTransition(label = "recording").animateFloat(
         initialValue = 1f,
@@ -348,7 +348,7 @@ private fun RecordButton(text: String, enabled: Boolean, mark: Mark, modifier: M
         modifier
             .height(56.dp)
             .clip(RoundedCornerShape(28.dp))
-            .background(if (primary) c.text else c.group)
+            .background(if (primary) colors.text else colors.group)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
@@ -359,9 +359,9 @@ private fun RecordButton(text: String, enabled: Boolean, mark: Mark, modifier: M
                 .alpha(beat)
                 .background(
                     when (mark) {
-                        Mark.WAITING -> c.bright(WAITING_AMBER)
+                        Mark.WAITING -> colors.bright(WAITING_AMBER)
                         Mark.STOP -> content
-                        else -> c.bright(RECORD_RED)
+                        else -> colors.bright(RECORD_RED)
                     },
                     if (primary) CircleShape else RoundedCornerShape(2.dp),
                 ),
@@ -381,16 +381,16 @@ private const val PULSE_MS = 700
 /** The year over its recordings, larger than a heading; a tap opens what it added up to. */
 @Composable
 private fun YearHeading(year: Int, onClick: () -> Unit) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(start = 4.dp, end = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(year.toString(), Modifier.weight(1f), color = c.text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text(year.toString(), Modifier.weight(1f), color = colors.text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         Icon(
             AltairIcons.Chevron,
             stringResource(R.string.year_open, year),
-            tint = c.muted,
+            tint = colors.muted,
             modifier = Modifier.size(18.dp).scale(if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f, 1f),
         )
     }
@@ -399,7 +399,7 @@ private fun YearHeading(year: Int, onClick: () -> Unit) {
 /** A recording in the list: its kind and when it began, then where and for how long. */
 @Composable
 private fun TrackRow(track: Track, onClick: () -> Unit) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     val context = LocalContext.current
     val activity = Activity.of(track.activity)
     val ended = track.endedAt
@@ -414,7 +414,7 @@ private fun TrackRow(track: Track, onClick: () -> Unit) {
                 // The year stands over the block; a recording that ran past midnight names both days.
                 Text(
                     DateUtils.formatDateRange(context, track.startedAt, ended ?: track.startedAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_NO_YEAR),
-                    color = c.text,
+                    color = colors.text,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
@@ -424,7 +424,7 @@ private fun TrackRow(track: Track, onClick: () -> Unit) {
                 if (ended == null) stringResource(R.string.recording_now)
                 // The length first, so a long place is what gets cut; with no place looked up, the length alone.
                 else listOfNotNull(clock(ended - track.startedAt), track.place?.takeIf { track.geotag }?.let { it.ifEmpty { stringResource(R.string.place_none) } }).joinToString(" · "),
-                color = c.muted,
+                color = colors.muted,
                 fontSize = 13.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -434,7 +434,7 @@ private fun TrackRow(track: Track, onClick: () -> Unit) {
         Icon(
             AltairIcons.Chevron,
             null,
-            tint = c.muted,
+            tint = colors.muted,
             modifier = Modifier.size(18.dp).scale(if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f, 1f),
         )
     }

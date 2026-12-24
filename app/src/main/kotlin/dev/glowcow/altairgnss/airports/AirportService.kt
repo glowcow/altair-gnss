@@ -11,17 +11,17 @@ class AirportService(private val userAgent: String) {
     suspend fun nearby(latitude: Double, longitude: Double): List<NearbyAirport> = withContext(Dispatchers.IO) {
         // The box is wider than the search, since its centre is only roughly ours.
         val url = "$ENDPOINT?format=json&bbox=${Metar.box(latitude, longitude, SEARCH_KM + BOX_MARGIN_KM)}"
-        val c = URI(url).toURL().openConnection() as HttpsURLConnection
+        val connection = URI(url).toURL().openConnection() as HttpsURLConnection
         try {
-            c.connectTimeout = TIMEOUT_MS
-            c.readTimeout = TIMEOUT_MS
-            c.instanceFollowRedirects = false
-            c.setRequestProperty("User-Agent", userAgent)
-            check(c.responseCode == HttpsURLConnection.HTTP_OK) { "The service answered ${c.responseCode}" }
-            val body = c.inputStream.use { it.readNBytes(MAX_BYTES).decodeToString() }
+            connection.connectTimeout = TIMEOUT_MS
+            connection.readTimeout = TIMEOUT_MS
+            connection.instanceFollowRedirects = false
+            connection.setRequestProperty("User-Agent", userAgent)
+            check(connection.responseCode == HttpsURLConnection.HTTP_OK) { "The service answered ${connection.responseCode}" }
+            val body = connection.inputStream.use { it.readNBytes(MAX_BYTES).decodeToString() }
             Metar.nearest(Metar.parse(body), latitude, longitude, SEARCH_KM, System.currentTimeMillis())
         } finally {
-            c.disconnect()
+            connection.disconnect()
         }
     }
 

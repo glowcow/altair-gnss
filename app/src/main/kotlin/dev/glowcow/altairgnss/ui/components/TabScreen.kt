@@ -49,7 +49,7 @@ fun TabScreen(
     floating: @Composable BoxScope.(bottom: Dp) -> Unit = {},
     content: @Composable (top: Dp, bottom: Dp) -> Unit,
 ) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     val density = LocalDensity.current
     val page = rememberGraphicsLayer()
     var headerHeight by remember { mutableIntStateOf(0) }
@@ -66,7 +66,7 @@ fun TabScreen(
             }
         }
     }
-    Box(Modifier.fillMaxSize().background(c.groupBg).onSizeChanged { pageSize = it }.nestedScroll(scrolled)) {
+    Box(Modifier.fillMaxSize().background(colors.groupBg).onSizeChanged { pageSize = it }.nestedScroll(scrolled)) {
         Box(
             Modifier.fillMaxSize().drawWithContent {
                 page.record { this@drawWithContent.drawContent() }
@@ -80,7 +80,7 @@ fun TabScreen(
             Modifier
                 .fillMaxWidth()
                 .onSizeChanged { headerHeight = it.height }
-                .frosted(page, c.groupBg) { Offset.Zero }
+                .frosted(page, colors.groupBg) { Offset.Zero }
                 .solid()
                 .statusBarsPadding(),
         ) {
@@ -96,6 +96,6 @@ fun TabScreen(
             }
             HeaderLine(shown = under > 0f)
         }
-        Island(page, c.groupBg, { pageSize }, { barHeight.intValue = it }) { BottomBar(tab, onTab) }
+        Island(page, colors.groupBg, { pageSize }, { barHeight.intValue = it }) { BottomBar(tab, onTab) }
     }
 }

@@ -1,8 +1,12 @@
 package dev.glowcow.altairgnss.recording
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.database.SQLException
 import android.os.SystemClock
+import android.util.Log
 import android.widget.Toast
 import dev.glowcow.altairgnss.Haptics
 import dev.glowcow.altairgnss.R
@@ -78,14 +82,16 @@ class Recorder(
     // A recording that never got an altitude holds nothing worth keeping; false when it was dropped.
     private suspend fun end(track: Track, at: Long?): Boolean {
         val last = dao.lastPointTime(track.id)
-        if (last == null) dao.delete(track.id) else dao.close(track.id, at ?: last)
+        if (last == null) dao.delete(track.id) else dao.close(track.id, maxOf(at ?: last, last))
         return last != null
     }
 
     fun start(activity: Activity) {
         scope.launch {
-            if (dao.active() != null) return@launch
-            dao.insert(Track(startedAt = System.currentTimeMillis(), activity = activity.key, geotag = settings.settings.first().networkPosition))
+            // Without the permission the service may not go to the foreground, and the system then kills the app.
+            if (dao.active() != null || context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return@launch
+            val track = Track(startedAt = System.currentTimeMillis(), activity = activity.key, geotag = settings.settings.first().networkPosition)
+            if (!written { dao.insert(track) }) return@launch
             context.startForegroundService(Intent(context, RecordingService::class.java))
         }
     }
@@ -93,7 +99,7 @@ class Recorder(
     fun stop() {
         scope.launch {
             val track = dao.active()
-            val kept = track?.let { end(it, System.currentTimeMillis()) }
+            val kept = track?.let { end(it, now()) }
             context.stopService(Intent(context, RecordingService::class.java))
             liveState.value = null
             if (track != null) {
@@ -104,6 +110,12 @@ class Recorder(
             if (kept == false) withContext(Dispatchers.Main) { Toast.makeText(context, R.string.recording_empty, Toast.LENGTH_LONG).show() }
         }
     }
+
+    // The wall clock as it was when the recording began, run on by a clock nobody sets: points stay in order.
+    private var clockOffset: Long? = null
+
+    /** The time of the running recording, epoch milliseconds; the phone's own when nothing is written. */
+    fun now(): Long = clockOffset?.let { SystemClock.elapsedRealtime() + it } ?: System.currentTimeMillis()
 
     suspend fun setActivity(id: Long, activity: Activity) = dao.setActivity(id, activity.key)
 
@@ -125,6 +137,14 @@ class Recorder(
     suspend fun labelMark(id: Long, label: String) = dao.setMarkLabel(id, label.trim().take(MAX_LABEL))
 
     suspend fun deleteMark(id: Long) = dao.deleteMark(id)
+
+    private suspend fun written(write: suspend () -> Unit): Boolean = try {
+        write()
+        true
+    } catch (error: SQLException) {
+        Log.w("Recorder", "not written", error)
+        false
+    }
 
     /** Writes points until cancelled; the service runs it. */
     suspend fun record() {
@@ -174,7 +194,7 @@ class Recorder(
                     if (take) taken = it.elapsedRealtimeMs
                     return it
                 }
-                return gnss.state.value.let { g -> g.fix?.takeIf { g.hasFix && SystemClock.elapsedRealtime() - it.elapsedRealtimeMs < FRESH_MS } }
+                return gnss.state.value.let { receiver -> receiver.fix?.takeIf { receiver.hasFix && SystemClock.elapsedRealtime() - it.elapsedRealtimeMs < FRESH_MS } }
             }
             var lastAltitude: Double? = null
             try {
@@ -202,15 +222,16 @@ class Recorder(
                     liveState.value = LiveProfile(0, 0.0, 0.0, null, null, 0.0, null, null, null, null, ((steadyMs - held + 999) / 1000).toInt(), coarse)
                     delay(INTERVAL_MS)
                 }
+                clockOffset = System.currentTimeMillis() - SystemClock.elapsedRealtime()
                 if (steadyMs > 0 && heldSince != null) {
-                    startedAt = System.currentTimeMillis()
+                    startedAt = now()
                     dao.setStartedAt(track.id, startedAt)
                 }
                 // Felt in a pocket too: the fix has held and points are being written.
                 Haptics.started(context)
                 while (true) {
                     val state = altimeter.state.value
-                    val now = System.currentTimeMillis()
+                    val now = now()
                     val fix = place(take = true)
                     // A place without a speed gets one from the way walked; between two places of the
                     // blend the points carry that speed on, so the time moving adds up.
@@ -229,7 +250,7 @@ class Recorder(
                         if (now - writtenAt >= everyMs - INTERVAL_MS / 2) {
                             // A place taken since the last point still places this one while it is fresh.
                             val at = fix ?: held?.takeIf { SystemClock.elapsedRealtime() - it.elapsedRealtimeMs < minOf(everyMs, BLEND_FRESH_MS) }
-                            dao.insert(
+                            val point =
                                 Point(
                                     trackId = track.id,
                                     timeMs = now,
@@ -239,10 +260,12 @@ class Recorder(
                                     longitude = at?.longitude,
                                     speed = speed,
                                     accuracy = at?.horizontalAccuracy,
-                                ),
-                            )
-                            writtenAt = now
-                            held = null
+                                )
+                            // With the storage full a point is lost, not the recording: the next second tries again.
+                            if (written { dao.insert(point) }) {
+                                writtenAt = now
+                                held = null
+                            }
                         }
                         if (fix != null) way.add(fix.latitude, fix.longitude, fix.horizontalAccuracy)
                         speed?.let { speed ->
@@ -278,6 +301,7 @@ class Recorder(
                     delay(INTERVAL_MS)
                 }
             } finally {
+                clockOffset = null
                 sensors.cancel()
                 receiver.cancel()
                 network.cancel()

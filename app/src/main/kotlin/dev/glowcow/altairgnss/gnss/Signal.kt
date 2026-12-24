@@ -40,7 +40,7 @@ object Bands {
     /** Name of the band a carrier frequency belongs to, e.g. L1, E5a, B2a. */
     fun name(constellation: Constellation, carrierHz: Float): String? {
         val mhz = carrierHz / 1e6f
-        fun near(f: Float) = abs(mhz - f) < 1.5f
+        fun near(band: Float) = abs(mhz - band) < 1.5f
         return when (constellation) {
             Constellation.GPS, Constellation.QZSS -> when {
                 near(1575.42f) -> "L1"

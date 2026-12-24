@@ -38,7 +38,7 @@ import dev.glowcow.altairgnss.ui.theme.AltairTheme
  */
 @Composable
 fun BoxScope.Island(page: GraphicsLayer, ground: Color, pageSize: () -> IntSize, onHeight: (Int) -> Unit, content: @Composable () -> Unit) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     val density = LocalDensity.current
     var zone by remember { mutableStateOf(IntSize.Zero) }
     var size by remember { mutableStateOf(IntSize.Zero) }
@@ -65,8 +65,8 @@ fun BoxScope.Island(page: GraphicsLayer, ground: Color, pageSize: () -> IntSize,
             Modifier
                 .onSizeChanged { size = it }
                 .shadow(SHADOW, ISLAND, ambientColor = SHADE, spotColor = SHADE)
-                .frosted(page, c.group) { Offset((pageSize().width - size.width) / 2f, pageSize().height - zone.height + gap) }
-                .border(1.dp, c.text.copy(alpha = GLASS_LINE), ISLAND)
+                .frosted(page, colors.group) { Offset((pageSize().width - size.width) / 2f, pageSize().height - zone.height + gap) }
+                .border(1.dp, colors.text.copy(alpha = GLASS_LINE), ISLAND)
                 .solid()
                 .heightIn(min = 56.dp),
             contentAlignment = Alignment.Center,

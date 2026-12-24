@@ -53,7 +53,9 @@ The track on them is made up and lies in the Alps.
 - **Instruments** — compass, speedometer, GNSS clock, sun and moon, and a
   world map of daylight.
 - **Backup and updates** — recordings and settings in one file, encrypted
-  with a password if you like; new versions straight from GitHub.
+  with a password if you like; new versions straight from GitHub. Android's
+  own backup keeps the settings in the cloud and moves the recordings only
+  straight from phone to phone.
 - **Private by default** — satellites only unless you say otherwise, no
   accounts or analytics, and the network serves only what you switch on.
 
@@ -85,7 +87,8 @@ app/src/main/kotlin/dev/glowcow/altairgnss/
                 track, its layout for the 3D view, stops and CSV, the
                 activities and the names of the places they began
   backup/       the backup archive, its password encryption, save and restore
-  maps/         map tiles: their arithmetic, the cache on the phone, the two
+  maps/         map tiles: their arithmetic, the cache on the phone (up to
+                200 MB), the two
                 layers of ground put together for a track
   airports/     airport weather reports: parsing, distances, the request
   update/       check for a new release, download, the weekly job
@@ -171,8 +174,8 @@ icons are Phosphor.
 Headers and the island of tabs at the bottom are frosted glass, and the bright
 colours are drawn in Display P3 where the screen shows it. Satellite systems
 and activities wear colours of stackd's card palette. The launcher icon
-and the splash screen use the brand palette: navy `#0B1630`, gold `#FFD36B`,
-ice `#9FB7D9`.
+is a white glass star with its orbit on blue; the splash screen shows it on a
+tile over navy `#0B1630`.
 
 ## License
 

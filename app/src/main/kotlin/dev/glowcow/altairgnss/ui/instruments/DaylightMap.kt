@@ -55,7 +55,7 @@ import kotlin.math.sin
  */
 @Composable
 fun DaylightMap(position: Fix?, now: Long, modifier: Modifier = Modifier) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     val day = ImageBitmap.imageResource(R.drawable.earth_day)
     val night = ImageBitmap.imageResource(R.drawable.earth_night)
     val gold = colorResource(R.color.altair_gold)
@@ -97,7 +97,7 @@ fun DaylightMap(position: Fix?, now: Long, modifier: Modifier = Modifier) {
             if (position != null) {
                 at(position.latitude, position.longitude).let {
                     drawCircle(Color.White, 7.dp.toPx(), it)
-                    drawCircle(c.accent, 5.dp.toPx(), it)
+                    drawCircle(colors.accent, 5.dp.toPx(), it)
                 }
             }
         }
@@ -107,7 +107,7 @@ fun DaylightMap(position: Fix?, now: Long, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Legend(gold, stringResource(R.string.map_sun))
-            Legend(c.accent, stringResource(if (position != null) R.string.map_you else R.string.map_no_position))
+            Legend(colors.accent, stringResource(if (position != null) R.string.map_you else R.string.map_no_position))
         }
     }
 }
@@ -139,11 +139,11 @@ private fun nightMask(sun: SubsolarPoint): ImageBitmap {
     val cosHour = DoubleArray(MASK_WIDTH) { x -> cos(Math.toRadians(x + 0.5 - 180 - sun.longitude)) }
     for (y in 0 until MASK_HEIGHT) {
         val latitude = Math.toRadians(90 - (y + 0.5))
-        val a = sin(latitude) * sinSun
-        val b = cos(latitude) * cosSun
+        val constant = sin(latitude) * sinSun
+        val swing = cos(latitude) * cosSun
         for (x in 0 until MASK_WIDTH) {
             // Same as Sun.elevationSine, with the trigonometry of rows and columns taken out of the loop.
-            val elevation = a + b * cosHour[x]
+            val elevation = constant + swing * cosHour[x]
             val night = ((TWILIGHT_START - elevation) / (TWILIGHT_START - TWILIGHT_END)).coerceIn(0.0, 1.0)
             pixels[y * MASK_WIDTH + x] = (night * 255).toInt() shl 24
         }

@@ -57,10 +57,10 @@ fun ProfileChart(
     full: Boolean = false,
     topInset: Dp = 0.dp,
 ) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     val measurer = rememberTextMeasurer()
-    val label = TextStyle(color = c.muted, fontSize = 11.sp, fontFamily = AppFont)
-    val flag = TextStyle(color = c.bg, fontSize = 10.sp, fontFamily = AppFont)
+    val label = TextStyle(color = colors.muted, fontSize = 11.sp, fontFamily = AppFont)
+    val flag = TextStyle(color = colors.bg, fontSize = 10.sp, fontFamily = AppFont)
     val description = stringResource(R.string.chart_description)
     val unit = lengthFormat()
     val perMetre = LocalUnits.current.length.perMetre
@@ -96,7 +96,7 @@ fun ProfileChart(
         for ((value, text) in scale) {
             if (drawn.any { abs(it - y(value)) < text.size.height }) continue
             drawn += y(value)
-            drawLine(c.line, Offset(left, y(value)), Offset(right, y(value)), 1.dp.toPx())
+            drawLine(colors.line, Offset(left, y(value)), Offset(right, y(value)), 1.dp.toPx())
             drawText(text, topLeft = Offset(left - 8.dp.toPx() - text.size.width, y(value) - text.size.height / 2))
         }
 
@@ -111,7 +111,7 @@ fun ProfileChart(
             val text = measurer.measure(Scale.timeLabel(at, step), label)
             val from = x(start + at) - text.size.width / 2
             if (from < left + first.size.width + 8.dp.toPx() || from + text.size.width > right - end.size.width - 8.dp.toPx()) continue
-            drawLine(c.line, Offset(x(start + at), top), Offset(x(start + at), bottom), 1.dp.toPx())
+            drawLine(colors.line, Offset(x(start + at), top), Offset(x(start + at), bottom), 1.dp.toPx())
             drawText(text, topLeft = Offset(from, bottom + 6.dp.toPx()))
         }
 
@@ -137,20 +137,20 @@ fun ProfileChart(
             lineTo(x(start), y(max(floor, low)))
             close()
         }
-        drawPath(fill, c.accent.copy(alpha = 0.14f))
-        drawPath(curve, c.accent, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(fill, colors.accent.copy(alpha = 0.14f))
+        drawPath(curve, colors.accent, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
 
         // The marked moments: a line down the chart and a flag over it; a flag that would cover one already there is left out.
         var taken = left - 4.dp.toPx()
         for (mark in marks) {
             val at = x(mark.timeMs.coerceIn(start, times.last()))
-            drawLine(c.text, Offset(at, top - 4.dp.toPx()), Offset(at, bottom), 1.dp.toPx())
+            drawLine(colors.text, Offset(at, top - 4.dp.toPx()), Offset(at, bottom), 1.dp.toPx())
             val text = measurer.measure(mark.text, flag, overflow = TextOverflow.Ellipsis, maxLines = 1, constraints = Constraints(maxWidth = FLAG_WIDTH.roundToPx()))
             val width = text.size.width + 10.dp.toPx()
             val from = (at - width / 2).coerceIn(left, max(left, right - width))
             if (from < taken + 4.dp.toPx()) continue
             taken = from + width
-            drawRoundRect(c.text, Offset(from, top - 4.dp.toPx() - flagHeight), Size(width, flagHeight), CornerRadius(flagHeight / 2))
+            drawRoundRect(colors.text, Offset(from, top - 4.dp.toPx() - flagHeight), Size(width, flagHeight), CornerRadius(flagHeight / 2))
             drawText(text, topLeft = Offset(from + 5.dp.toPx(), top - 4.dp.toPx() - flagHeight + 2.dp.toPx()))
         }
     }

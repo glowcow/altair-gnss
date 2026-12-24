@@ -28,8 +28,8 @@ object Scale {
 
     /** A time on the axis: without seconds where the [step] has none. */
     fun timeLabel(ms: Long, step: Long): String {
-        val s = ms / 1000
-        return if (step % M == 0L) "%d:%02d".format(s / 3600, s / 60 % 60) else "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60)
+        val seconds = ms / 1000
+        return if (step % M == 0L) "%d:%02d".format(seconds / 3600, seconds / 60 % 60) else "%d:%02d:%02d".format(seconds / 3600, seconds / 60 % 60, seconds % 60)
     }
 
     /** Round values between [low] and [high], no more than [most] of them: steps of 1, 2 or 5 times a power of ten. */

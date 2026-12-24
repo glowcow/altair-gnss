@@ -6,11 +6,11 @@ data class Dop(val pdop: Float, val hdop: Float, val vdop: Float)
 object Nmea {
     /** DOP values of a GSA sentence; null for any other sentence, a bad checksum or empty fields. */
     fun dop(sentence: String): Dop? {
-        val s = sentence.trim()
-        if (s.length < 7 || s[0] != '$' || s.substring(3, 6) != "GSA") return null
-        val star = s.indexOf('*')
-        val body = if (star >= 0) s.substring(1, star) else s.substring(1)
-        if (star >= 0 && !checksumMatches(body, s.substring(star + 1))) return null
+        val line = sentence.trim()
+        if (line.length < 7 || line[0] != '$' || line.substring(3, 6) != "GSA") return null
+        val star = line.indexOf('*')
+        val body = if (star >= 0) line.substring(1, star) else line.substring(1)
+        if (star >= 0 && !checksumMatches(body, line.substring(star + 1))) return null
         // Talker+GSA, mode, fix type, twelve satellite slots, then PDOP, HDOP, VDOP.
         val fields = body.split(',')
         if (fields.size < 18) return null

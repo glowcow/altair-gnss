@@ -31,7 +31,7 @@ import java.time.format.DateTimeFormatter
 /** The receiver's NMEA sentences as they come, and a way to record them into a file. */
 @Composable
 fun NmeaScreen(onBack: () -> Unit) = DetailScreen(stringResource(R.string.tools_nmea), onBack) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     val context = LocalContext.current
     val container = context.container
     val log = container.gnss.nmea
@@ -47,7 +47,7 @@ fun NmeaScreen(onBack: () -> Unit) = DetailScreen(stringResource(R.string.tools_
         if (uri == null) return@rememberLauncherForActivityResult
         container.scope.launch {
             val ok = withContext(Dispatchers.IO) {
-                runCatching { context.contentResolver.openOutputStream(uri)!!.use { out -> log.file.inputStream().use { it.copyTo(out) } } }.isSuccess
+                runCatching { context.contentResolver.openOutputStream(uri, "wt")!!.use { out -> log.file.inputStream().use { it.copyTo(out) } } }.isSuccess
             }
             Toast.makeText(context, if (ok) done else failed, Toast.LENGTH_SHORT).show()
         }
@@ -68,12 +68,12 @@ fun NmeaScreen(onBack: () -> Unit) = DetailScreen(stringResource(R.string.tools_
         }
     }
     if (lines.isEmpty() || !gnss.enabled) {
-        Text(stringResource(R.string.nmea_empty), color = c.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 4.dp))
+        Text(stringResource(R.string.nmea_empty), color = colors.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 4.dp))
     } else {
         Group {
             Text(
                 lines.joinToString("\n"),
-                color = c.text,
+                color = colors.text,
                 fontSize = 10.sp,
                 lineHeight = 14.sp,
                 fontFamily = FontFamily.Monospace,

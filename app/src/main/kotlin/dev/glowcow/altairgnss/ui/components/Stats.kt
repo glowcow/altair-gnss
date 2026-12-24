@@ -50,8 +50,8 @@ fun signed(value: Float, digits: Int): String = signed(value.toDouble(), digits)
 /** The eight compass points in the user's language, north first, clockwise. */
 @Composable
 fun compassPoints(): List<String> {
-    val (n, e, s, w) = listOf(R.string.sky_north, R.string.sky_east, R.string.sky_south, R.string.sky_west).map { stringResource(it) }
-    return listOf(n, n + e, e, s + e, s, s + w, w, n + w)
+    val (north, east, south, west) = listOf(R.string.sky_north, R.string.sky_east, R.string.sky_south, R.string.sky_west).map { stringResource(it) }
+    return listOf(north, north + east, east, south + east, south, south + west, west, north + west)
 }
 
 /** A span of time as hours, minutes and seconds. */
@@ -79,10 +79,10 @@ fun StatGrid(stats: List<Pair<String, String>>) {
 /** A figure under its caption; [onGlass] the caption takes the text colour, as all text on glass does. */
 @Composable
 fun Stat(label: String, value: String, modifier: Modifier = Modifier, onGlass: Boolean = false) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(label, color = if (onGlass) c.text else c.muted, fontSize = 12.sp, maxLines = 1)
-        Text(value, color = c.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, style = tabular(), maxLines = 1)
+        Text(label, color = if (onGlass) colors.text else colors.muted, fontSize = 12.sp, maxLines = 1)
+        Text(value, color = colors.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, style = tabular(), maxLines = 1)
     }
 }
 
@@ -103,11 +103,11 @@ private val ALERT_INK = Color(0xFF1A1A18)
  */
 @Composable
 fun Chip(text: String, selected: Boolean, colour: Color? = null, onClick: () -> Unit) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     Row(
         Modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(if (selected) colour ?: c.accent else c.group)
+            .background(if (selected) colour ?: colors.accent else colors.group)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 7.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -117,9 +117,9 @@ fun Chip(text: String, selected: Boolean, colour: Color? = null, onClick: () -> 
         Text(
             text,
             color = when {
-                !selected -> if (colour != null) c.muted else c.text
+                !selected -> if (colour != null) colors.muted else colors.text
                 colour != null -> KindColors.ink(colour)
-                else -> c.onAccent
+                else -> colors.onAccent
             },
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,

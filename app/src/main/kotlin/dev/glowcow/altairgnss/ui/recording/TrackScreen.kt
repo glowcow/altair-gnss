@@ -89,8 +89,8 @@ private class TrackData(
 ) {
     val absolute: Boolean get() = counted == TrackZero.SEA
 
-    /** What stands on the flag of the [n]-th mark: its label, or its number. */
-    fun flag(n: Int): String = marks[n].label.ifEmpty { (n + 1).toString() }
+    /** What stands on the flag of the [index]-th mark: its label, or its number. */
+    fun flag(index: Int): String = marks[index].label.ifEmpty { (index + 1).toString() }
 
     val chartMarks: List<ChartMark> get() = marks.indices.map { ChartMark(marks[it].timeMs, flag(it)) }
 
@@ -99,7 +99,7 @@ private class TrackData(
         get() {
             val laid = path?.points ?: return emptyList()
             val start = points.firstOrNull()?.timeMs ?: return emptyList()
-            return marks.indices.map { n -> SceneMark(laid.minBy { abs(it.elapsedMs - (marks[n].timeMs - start)) }, flag(n)) }
+            return marks.indices.map { index -> SceneMark(laid.minBy { abs(it.elapsedMs - (marks[index].timeMs - start)) }, flag(index)) }
         }
 
     /** The altitude, evened out, at the point nearest in time to [timeMs]. */
@@ -113,24 +113,31 @@ private class TrackData(
 private fun rememberTrackData(id: Long): TrackData {
     val dao = LocalContext.current.container.tracks
     val container = LocalContext.current.container
-    val points by remember(id) { dao.observePoints(id) }.collectAsStateWithLifecycle(emptyList())
+    val points by remember(id) { dao.observePoints(id) }.collectAsStateWithLifecycle(null)
     // What counts as moving is a setting, so the figures of an old recording follow it too.
     val settings by remember { container.settings.settings }.collectAsStateWithLifecycle(AppSettings())
     val track by remember(id) { dao.observeTrack(id) }.collectAsStateWithLifecycle(null)
     val marks by remember(id) { dao.observeMarks(id) }.collectAsStateWithLifecycle(emptyList())
     val moving = settings.movingSpeed
     val counted = settings.trackZero
-    val set = track?.zeroAltitude
-    return remember(track, points, moving, counted, marks) {
-        val altitudes = Profile.smooth(points)
-        val zero = set ?: altitudes.firstOrNull() ?: 0.0
-        val base = when (counted) {
-            TrackZero.LOWEST -> altitudes.minOrNull() ?: 0.0
-            TrackZero.START -> zero
-            TrackZero.SEA -> 0.0
-        }
-        TrackData(track, points, altitudes, Profile.stats(points, altitudes, moving), Profile.path(points, altitudes, moving, base), zero, base, counted, marks)
+    // A long recording is tens of thousands of points: worked out away from the main thread, the last figures standing meanwhile.
+    val data by produceState(TrackData(null, emptyList(), emptyList(), null, null, 0.0, 0.0, counted, emptyList()), track, points, moving, counted, marks) {
+        val written = points ?: return@produceState
+        val shown = track
+        value = withContext(Dispatchers.Default) { trackData(shown, written, moving, counted, marks) }
     }
+    return data
+}
+
+private fun trackData(track: Track?, points: List<Point>, moving: Float, counted: TrackZero, marks: List<Mark>): TrackData {
+    val altitudes = Profile.smooth(points)
+    val zero = track?.zeroAltitude ?: altitudes.firstOrNull() ?: 0.0
+    val base = when (counted) {
+        TrackZero.LOWEST -> altitudes.minOrNull() ?: 0.0
+        TrackZero.START -> zero
+        TrackZero.SEA -> 0.0
+    }
+    return TrackData(track, points, altitudes, Profile.stats(points, altitudes, moving), Profile.path(points, altitudes, moving, base), zero, base, counted, marks)
 }
 
 /**
@@ -168,7 +175,7 @@ fun TrackScreen(id: Long, onBack: () -> Unit, onExpand: () -> Unit, onExpandChar
         container.scope.launch {
             val done = withContext(Dispatchers.IO) {
                 runCatching {
-                    context.contentResolver.openOutputStream(uri)!!.use { it.write(Profile.csv(data.points, data.points.map { p -> p.altitude }, data.zero).toByteArray()) }
+                    context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Profile.csv(data.points, data.points.map { point -> point.altitude }, data.zero).toByteArray()) }
                 }.isSuccess
             }
             Toast.makeText(context, if (done) saved else failed, Toast.LENGTH_SHORT).show()
@@ -176,28 +183,28 @@ fun TrackScreen(id: Long, onBack: () -> Unit, onExpand: () -> Unit, onExpandChar
     }
 
     DetailScreen(track?.let { startTime(context, it) }.orEmpty(), onBack) {
-        val c = AltairTheme.colors
+        val colors = AltairTheme.colors
         if (track == null) return@DetailScreen
-        val from = @Composable { v: Double -> if (data.absolute) lengthText(v) else signedLengthText(v - data.base) }
+        val from = @Composable { value: Double -> if (data.absolute) lengthText(value) else signedLengthText(value - data.base) }
         val running = track.endedAt == null
         val stats = data.stats
 
         if (stats == null) {
             Text(
                 stringResource(if (running) R.string.recording_now else R.string.recording_no_points),
-                color = c.muted,
+                color = colors.muted,
                 fontSize = 14.sp,
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
         } else {
             data.path?.let { path ->
-                Group { TrackScene(path.points, data.topSpeed, c.group, Modifier.fillMaxWidth().aspectRatio(0.95f), stops = path.stops, marks = data.sceneMarks, map = map, onExpand = onExpand) }
+                Group { TrackScene(path.points, data.topSpeed, colors.group, Modifier.fillMaxWidth().aspectRatio(0.95f), stops = path.stops, marks = data.sceneMarks, map = map, onExpand = onExpand) }
             }
             Group {
                 Box {
                     ProfileChart(data.points.map { it.timeMs }, data.altitudes.map { it - data.base }, absolute = data.absolute, marks = data.chartMarks, topInset = 28.dp)
                     Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
-                        IconButton48(AltairIcons.Expand, stringResource(R.string.track_fullscreen), tint = c.muted, onClick = onExpandChart)
+                        IconButton48(AltairIcons.Expand, stringResource(R.string.track_fullscreen), tint = colors.muted, onClick = onExpandChart)
                     }
                 }
             }
@@ -221,12 +228,12 @@ fun TrackScreen(id: Long, onBack: () -> Unit, onExpand: () -> Unit, onExpandChar
             }
         }
         if (data.marks.isNotEmpty()) {
-            Text(stringResource(R.string.marks), color = c.muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, top = 8.dp))
+            Text(stringResource(R.string.marks), color = colors.muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, top = 8.dp))
             Group {
-                data.marks.forEachIndexed { n, mark ->
-                    if (n > 0) GroupDivider()
+                data.marks.forEachIndexed { index, mark ->
+                    if (index > 0) GroupDivider()
                     GroupRow(
-                        mark.label.ifEmpty { stringResource(R.string.mark_default, n + 1) },
+                        mark.label.ifEmpty { stringResource(R.string.mark_default, index + 1) },
                         subtitle = clock(mark.timeMs - track.startedAt),
                         value = data.altitudeAt(mark.timeMs)?.let { from(it) },
                         onClick = { editing = mark },
@@ -296,16 +303,16 @@ fun TrackScreen(id: Long, onBack: () -> Unit, onExpand: () -> Unit, onExpandChar
 /** The track of a recording alone, on the whole screen. */
 @Composable
 fun TrackViewScreen(id: Long, onBack: () -> Unit) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     val container = LocalContext.current.container
     val data = rememberTrackData(id)
     val map = rememberGroundMap(data.path)
-    Box(Modifier.fillMaxSize().background(c.groupBg)) {
+    Box(Modifier.fillMaxSize().background(colors.groupBg)) {
         data.path?.let { path ->
             TrackScene(
                 path.points,
                 data.topSpeed,
-                c.groupBg,
+                colors.groupBg,
                 Modifier.fillMaxSize(),
                 explorable = true,
                 stops = path.stops,
@@ -327,10 +334,10 @@ fun TrackViewScreen(id: Long, onBack: () -> Unit) {
 /** The height chart of a recording alone, on the whole screen. */
 @Composable
 fun ChartScreen(id: Long, onBack: () -> Unit) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     val context = LocalContext.current
     val data = rememberTrackData(id)
-    Column(Modifier.fillMaxSize().background(c.groupBg).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(colors.groupBg).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.heightIn(min = 56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton48(AltairIcons.Back, stringResource(R.string.back), onClick = onBack)
             PageTitle(data.track?.let { startTime(context, it) }.orEmpty(), Modifier.padding(start = 4.dp, end = 8.dp))

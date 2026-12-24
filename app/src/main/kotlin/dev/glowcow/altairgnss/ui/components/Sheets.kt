@@ -22,7 +22,7 @@ fun NumberSheet(title: String, label: String, range: ClosedFloatingPointRange<Do
         val value = text.replace(',', '.').toDoubleOrNull()?.takeIf { it in range }
         Group { GroupField(label, text, { text = it }, keyboard = KeyboardType.Decimal, focused = true) }
         Spacer(Modifier.height(12.dp))
-        Group { GroupRow(stringResource(R.string.save), onClick = value?.let { v -> { pick { onSave(v) } } }) }
+        Group { GroupRow(stringResource(R.string.save), onClick = value?.let { chosen -> { pick { onSave(chosen) } } }) }
     }
 
 /** A sheet that takes an altitude above sea level in the chosen unit and hands it over in metres. */

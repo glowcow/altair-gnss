@@ -137,7 +137,7 @@ fun TrackScene(
     bottomInset: Dp = 0.dp,
     onExpand: (() -> Unit)? = null,
 ) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     val scene = rememberGraphicsLayer()
     var height by remember { mutableIntStateOf(0) }
     var legendHeight by remember { mutableIntStateOf(0) }
@@ -150,7 +150,7 @@ fun TrackScene(
         val step = path.size / MAX_SEGMENTS + 1
         val kept = path.indices.filter { it % step == 0 || it == path.lastIndex }
         // A gap that fell between two points kept is still a gap on the way to the second.
-        kept.mapIndexed { n, i -> if (n == 0) path[i] else path[i].copy(afterGap = (kept[n - 1] + 1..i).any { path[it].afterGap }) }
+        kept.mapIndexed { order, i -> if (order == 0) path[i] else path[i].copy(afterGap = (kept[order - 1] + 1..i).any { path[it].afterGap }) }
     }
     var picked by remember(shown) { mutableStateOf<Int?>(null) }
     // Where north points on the screen, degrees clockwise from up, and how many times it was asked to come up.
@@ -211,7 +211,7 @@ fun TrackScene(
             // Whose map it is: in the corner of the card, and under the status bar in the middle when full screen.
             Text(
                 stringResource(R.string.map_credit),
-                color = c.muted,
+                color = colors.muted,
                 fontSize = 10.sp,
                 modifier = if (topInset > 0.dp) {
                     Modifier.align(Alignment.TopCenter).padding(top = topInset + 20.dp)
@@ -233,7 +233,7 @@ fun TrackScene(
         }
         if (onExpand != null) {
             Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
-                IconButton48(AltairIcons.Expand, stringResource(R.string.track_fullscreen), tint = c.muted, onClick = onExpand)
+                IconButton48(AltairIcons.Expand, stringResource(R.string.track_fullscreen), tint = colors.muted, onClick = onExpand)
             }
         }
     }
@@ -242,7 +242,7 @@ fun TrackScene(
 /** A needle whose red end points [north] degrees clockwise from up; a tap turns the view to north. */
 @Composable
 private fun Compass(north: Float, onClick: () -> Unit) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     val description = stringResource(R.string.track_north)
     Box(
         Modifier
@@ -253,8 +253,8 @@ private fun Compass(north: Float, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            drawCircle(c.group)
-            drawCircle(c.line, style = Stroke(1.dp.toPx()))
+            drawCircle(colors.group)
+            drawCircle(colors.line, style = Stroke(1.dp.toPx()))
             rotate(north) {
                 val width = 6.dp.toPx()
                 val reach = 17.dp.toPx()
@@ -266,7 +266,7 @@ private fun Compass(north: Float, onClick: () -> Unit) {
                     lineTo(center.x - width, center.y)
                     close()
                 }
-                for ((colour, north) in listOf(c.muted to false, c.danger to true)) {
+                for ((colour, north) in listOf(colors.muted to false, colors.danger to true)) {
                     val paint = Paint().apply {
                         color = colour
                         pathEffect = PathEffect.cornerPathEffect(NEEDLE_ROUND.toPx())
@@ -310,17 +310,17 @@ private class Camera(width: Float, height: Float, yaw: Float, pitch: Float, zoom
      * in the picture.
      */
     fun ground(scale: Double, cu: Float, cv: Float): Matrix {
-        val a = (unit * scale * cos(turn)).toFloat()
-        val c = (unit * scale * sin(turn)).toFloat()
-        val b = (-unit * scale * sin(tilt) * sin(turn)).toFloat()
-        val d = (unit * scale * sin(tilt) * cos(turn)).toFloat()
+        val eastX = (unit * scale * cos(turn)).toFloat()
+        val northX = (unit * scale * sin(turn)).toFloat()
+        val eastY = (-unit * scale * sin(tilt) * sin(turn)).toFloat()
+        val northY = (unit * scale * sin(tilt) * cos(turn)).toFloat()
         return Matrix().apply {
-            values[Matrix.ScaleX] = a
-            values[Matrix.SkewY] = b
-            values[Matrix.SkewX] = c
-            values[Matrix.ScaleY] = d
-            values[Matrix.TranslateX] = centre.x - a * cu - c * cv
-            values[Matrix.TranslateY] = centre.y - b * cu - d * cv
+            values[Matrix.ScaleX] = eastX
+            values[Matrix.SkewY] = eastY
+            values[Matrix.SkewX] = northX
+            values[Matrix.ScaleY] = northY
+            values[Matrix.TranslateX] = centre.x - eastX * cu - northX * cv
+            values[Matrix.TranslateY] = centre.y - eastY * cu - northY * cv
         }
     }
 
@@ -365,7 +365,7 @@ private fun TrackView3d(
     onNorth: (Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     var yaw by rememberSaveable { mutableFloatStateOf(-35f) }
     var pitch by rememberSaveable { mutableFloatStateOf(28f) }
     var zoom by rememberSaveable { mutableFloatStateOf(1f) }
@@ -373,7 +373,7 @@ private fun TrackView3d(
     var panY by rememberSaveable { mutableFloatStateOf(0f) }
     val description = stringResource(R.string.track_description)
     val measurer = rememberTextMeasurer()
-    val flag = TextStyle(color = c.bg, fontSize = 10.sp, fontFamily = AppFont)
+    val flag = TextStyle(color = colors.bg, fontSize = 10.sp, fontFamily = AppFont)
     // The ground is a disc that reaches a fifth farther than the farthest point of the track.
     val half = remember(shown) { max(shown.maxOf { hypot(it.east, it.north) } * GROUND_MARGIN, MIN_GROUND) }
     // Heights are stretched to be seen, but only so far: a walk on the flat stays flat.
@@ -479,7 +479,7 @@ private fun TrackView3d(
             // The ground is the map: sharp under the track, and from the rim of the disc on it gives
             // way to a blurred one that runs far out before it dissolves.
             // The map is made for a light page; on a dark one it is dimmed.
-            val tone = if (c.isDark) MAP_DIM else null
+            val tone = if (colors.isDark) MAP_DIM else null
             mapLayer(map.far, camera, half, whole = map.far.reach * FAR_WHOLE, gone = map.far.reach, tone)
             mapLayer(map.sharp, camera, half, whole = half, gone = minOf(map.sharp.reach, half * SHARP_GONE), tone)
             close?.layer?.let { mapLayer(it, camera, half, whole = it.reach * CLOSER_WHOLE, gone = it.reach, tone) }
@@ -492,13 +492,13 @@ private fun TrackView3d(
                 }
                 close()
             }
-            drawPath(rim, c.muted.copy(alpha = 0.6f), style = Stroke(1.5.dp.toPx()))
+            drawPath(rim, colors.muted.copy(alpha = 0.6f), style = Stroke(1.5.dp.toPx()))
             for (i in 1 until GRID) {
                 val at = -1.0 + 2.0 * i / GRID
                 // A line of the grid is a chord of the disc.
                 val reach = sqrt(1 - at * at)
-                drawLine(c.line, camera.project(at, -reach, 0.0), camera.project(at, reach, 0.0), 1.dp.toPx())
-                drawLine(c.line, camera.project(-reach, at, 0.0), camera.project(reach, at, 0.0), 1.dp.toPx())
+                drawLine(colors.line, camera.project(at, -reach, 0.0), camera.project(at, reach, 0.0), 1.dp.toPx())
+                drawLine(colors.line, camera.project(-reach, at, 0.0), camera.project(reach, at, 0.0), 1.dp.toPx())
             }
         }
 
@@ -511,31 +511,31 @@ private fun TrackView3d(
             val (bx, by, bz) = points[i + 1]
             // Across a gap in the positions the line is a straight guess: grey, and with no wall under it.
             val guessed = shown[i + 1].afterGap
-            val colour = if (guessed) c.muted else speedColour(shown[i + 1].speed ?: shown[i].speed, top)?.let(c::bright) ?: c.muted
-            val a = camera.project(ax, ay, az)
-            val b = camera.project(bx, by, bz)
+            val colour = if (guessed) colors.muted else speedColour(shown[i + 1].speed ?: shown[i].speed, top)?.let(colors::bright) ?: colors.muted
+            val start = camera.project(ax, ay, az)
+            val end = camera.project(bx, by, bz)
             val wall = Path().apply {
                 val foot = camera.project(ax, ay, 0.0)
                 moveTo(foot.x, foot.y)
-                lineTo(a.x, a.y)
-                lineTo(b.x, b.y)
+                lineTo(start.x, start.y)
+                lineTo(end.x, end.y)
                 camera.project(bx, by, 0.0).let { lineTo(it.x, it.y) }
                 close()
             }
             if (!guessed) drawPath(wall, colour.copy(alpha = 0.3f))
-            drawLine(c.muted.copy(alpha = 0.45f), camera.project(ax, ay, 0.0), camera.project(bx, by, 0.0), 1.dp.toPx())
-            drawLine(colour, a, b, 3.dp.toPx(), StrokeCap.Round)
+            drawLine(colors.muted.copy(alpha = 0.45f), camera.project(ax, ay, 0.0), camera.project(bx, by, 0.0), 1.dp.toPx())
+            drawLine(colour, start, end, 3.dp.toPx(), StrokeCap.Round)
         }
 
         // Where it stood still: a pause sign on the line.
         for (stop in stops) {
             val at = camera.project(stop.at.east / half, stop.at.north / half, stop.at.up / rise)
-            val r = 7.dp.toPx()
-            drawCircle(c.group, r, at)
-            drawCircle(c.text, r, at, style = Stroke(1.5.dp.toPx()))
+            val radius = 7.dp.toPx()
+            drawCircle(colors.group, radius, at)
+            drawCircle(colors.text, radius, at, style = Stroke(1.5.dp.toPx()))
             for (side in listOf(-1, 1)) {
                 val x = at.x + side * 2.3.dp.toPx()
-                drawLine(c.text, Offset(x, at.y - 3.dp.toPx()), Offset(x, at.y + 3.dp.toPx()), 2.dp.toPx(), StrokeCap.Round)
+                drawLine(colors.text, Offset(x, at.y - 3.dp.toPx()), Offset(x, at.y + 3.dp.toPx()), 2.dp.toPx(), StrokeCap.Round)
             }
         }
 
@@ -551,27 +551,27 @@ private fun TrackView3d(
             fun plate() = Rect(Offset(foot.x - width / 2, foot.y - height), Size(width, height))
             while (flags.size < MAX_STACK && flags.any { it.overlaps(plate()) }) foot = foot.copy(y = foot.y - height - 3.dp.toPx())
             flags += plate()
-            drawLine(c.text, at, foot, 1.5.dp.toPx())
-            drawCircle(c.text, 2.5.dp.toPx(), at)
-            drawRoundRect(c.text, Offset(foot.x - width / 2, foot.y - height), Size(width, height), CornerRadius(height / 2))
+            drawLine(colors.text, at, foot, 1.5.dp.toPx())
+            drawCircle(colors.text, 2.5.dp.toPx(), at)
+            drawRoundRect(colors.text, Offset(foot.x - width / 2, foot.y - height), Size(width, height), CornerRadius(height / 2))
             drawText(text, topLeft = Offset(foot.x - text.size.width / 2, foot.y - height + 2.dp.toPx()))
         }
 
         // Where it began, hollow, and where it ended, solid.
         val start = points.first().let { camera.project(it.first, it.second, it.third) }
         val end = points.last().let { camera.project(it.first, it.second, it.third) }
-        drawCircle(c.group, 5.dp.toPx(), start)
-        drawCircle(c.text, 5.dp.toPx(), start, style = Stroke(2.dp.toPx()))
-        drawCircle(c.group, 6.5.dp.toPx(), end)
-        drawCircle(c.text, 4.5.dp.toPx(), end)
+        drawCircle(colors.group, 5.dp.toPx(), start)
+        drawCircle(colors.text, 5.dp.toPx(), start, style = Stroke(2.dp.toPx()))
+        drawCircle(colors.group, 6.5.dp.toPx(), end)
+        drawCircle(colors.text, 4.5.dp.toPx(), end)
 
         // The point picked: a pole from the ground and a dot in its speed's colour.
         picked?.let { points.getOrNull(it) }?.let { (x, y, z) ->
             val at = camera.project(x, y, z)
-            drawLine(c.text, camera.project(x, y, 0.0), at, 1.5.dp.toPx())
-            drawCircle(c.group, 8.dp.toPx(), at)
-            drawCircle(speedColour(shown[picked].speed, top)?.let(c::bright) ?: c.muted, 6.dp.toPx(), at)
-            drawCircle(c.text, 8.dp.toPx(), at, style = Stroke(2.dp.toPx()))
+            drawLine(colors.text, camera.project(x, y, 0.0), at, 1.5.dp.toPx())
+            drawCircle(colors.group, 8.dp.toPx(), at)
+            drawCircle(speedColour(shown[picked].speed, top)?.let(colors::bright) ?: colors.muted, 6.dp.toPx(), at)
+            drawCircle(colors.text, 8.dp.toPx(), at, style = Stroke(2.dp.toPx()))
         }
     }
 }
@@ -609,10 +609,10 @@ private suspend fun AwaitPointerEventScope.exploreGesture(
                 twist = 0f
             }
             if (two == TwoFingers.UNDECIDED) {
-                val (a, b) = pressed.take(2).map { it.position - starts.getValue(it.id) }
+                val (first, second) = pressed.take(2).map { it.position - starts.getValue(it.id) }
                 // What the two did together, and what one did against the other: a pinch or a twist.
-                val together = (a + b) / 2f
-                val apart = (b - a).getDistance()
+                val together = (first + second) / 2f
+                val apart = (second - first).getDistance()
                 // Twice the slop, so a finger that started a little late has moved too.
                 if (maxOf(together.getDistance(), apart) > viewConfiguration.touchSlop * 2) {
                     val tilt = abs(together.y) > abs(together.x) * 2 && abs(together.y) >= apart
@@ -674,12 +674,12 @@ private fun DrawScope.mapLayer(layer: MapLayer, camera: Camera, half: Double, wh
 /** The colours of the track from standing still to [top] m/s. */
 @Composable
 private fun SpeedLegend(top: Float, modifier: Modifier = Modifier) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).drawBehind { drawRect(Brush.horizontalGradient(SPEED_COLOURS.map(c::bright))) })
+        Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).drawBehind { drawRect(Brush.horizontalGradient(SPEED_COLOURS.map(colors::bright))) })
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("0", color = c.text, fontSize = 11.sp)
-            Text(speedText(top), color = c.text, fontSize = 11.sp)
+            Text("0", color = colors.text, fontSize = 11.sp)
+            Text(speedText(top), color = colors.text, fontSize = 11.sp)
         }
     }
 }

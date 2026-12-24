@@ -68,7 +68,7 @@ import kotlin.math.roundToInt
 /** What a year of recordings added up to, against the year before, month by month and by activity. */
 @Composable
 fun YearScreen(year: Int, onBack: () -> Unit) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     val container = LocalContext.current.container
     val tracks by remember { container.tracks.observeTracks() }.collectAsStateWithLifecycle(null)
     val settings by remember { container.settings.settings }.collectAsStateWithLifecycle(AppSettings())
@@ -84,35 +84,35 @@ fun YearScreen(year: Int, onBack: () -> Unit) {
     DetailScreen(year.toString(), onBack) {
         val all = summaries
         if (all == null) {
-            Text(stringResource(R.string.year_counting), color = c.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 4.dp))
+            Text(stringResource(R.string.year_counting), color = colors.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 4.dp))
             return@DetailScreen
         }
-        val key = { s: Summary -> s.track.activity.orEmpty() }
+        val key = { summary: Summary -> summary.track.activity.orEmpty() }
         val year0 = all.filter { yearOf(it.track.startedAt, zone) == year }
         if (year0.isEmpty()) {
-            Text(stringResource(R.string.recordings_empty), color = c.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 4.dp))
+            Text(stringResource(R.string.recordings_empty), color = colors.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 4.dp))
             return@DetailScreen
         }
         // The activities of the year, the most used first, as on the list.
         val kinds = year0.groupBy(key).entries.sortedWith(
             compareByDescending<Map.Entry<String, List<Summary>>> { it.value.size }.thenBy { Activity.of(it.key)?.ordinal ?: Int.MAX_VALUE },
         )
-        val only = picked.filterTo(mutableSetOf()) { k -> kinds.any { it.key == k } }
-        fun toggle(k: String) {
+        val only = picked.filterTo(mutableSetOf()) { known -> kinds.any { it.key == known } }
+        fun toggle(kind: String) {
             picked = when {
-                only.isEmpty() -> setOf(k)
-                k in only -> only - k
-                else -> only + k
+                only.isEmpty() -> setOf(kind)
+                kind in only -> only - kind
+                else -> only + kind
             }
         }
-        val counted = { s: Summary -> only.isEmpty() || key(s) in only }
+        val counted = { summary: Summary -> only.isEmpty() || key(summary) in only }
         val now = year0.filter(counted)
         val before = all.filter { yearOf(it.track.startedAt, zone) == year - 1 && counted(it) }
 
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((k, _) in kinds) {
-                val activity = Activity.of(k)
-                Chip(stringResource(activity?.label ?: R.string.activity_none), selected = only.isEmpty() || k in only, colour = activity?.colour ?: c.muted) { toggle(k) }
+            for ((kind, _) in kinds) {
+                val activity = Activity.of(kind)
+                Chip(stringResource(activity?.label ?: R.string.activity_none), selected = only.isEmpty() || kind in only, colour = activity?.colour ?: colors.muted) { toggle(kind) }
             }
         }
 
@@ -132,47 +132,47 @@ fun YearScreen(year: Int, onBack: () -> Unit) {
         val cells = listOf(
             Triple(stringResource(R.string.recordings), now.size.toString(), change { it.size.toDouble() }),
             Triple(stringResource(R.string.year_days), days(now).toInt().toString(), change(days)),
-            Triple(stringResource(R.string.label_elapsed), clock(now.sumOf { it.durationMs }), change { l -> l.sumOf { it.durationMs }.toDouble() }),
+            Triple(stringResource(R.string.label_elapsed), clock(now.sumOf { it.durationMs }), change { list -> list.sumOf { it.durationMs }.toDouble() }),
             Triple(stringResource(R.string.label_moving_time), clock(moving(now).toLong()), change(moving)),
             Triple(stringResource(R.string.label_distance), distanceText(distance(now), 1), change(distance)),
             Triple(stringResource(R.string.label_speed_average), if (pace(now) > 0) speedText(pace(now).toFloat()) else NO_VALUE, change(pace)),
-            Triple(stringResource(R.string.label_climbed), lengthText(now.sumOf { it.gain }, 0), change { l -> l.sumOf { it.gain } }),
-            Triple(stringResource(R.string.label_descended), lengthText(now.sumOf { it.loss }, 0), change { l -> l.sumOf { it.loss } }),
+            Triple(stringResource(R.string.label_climbed), lengthText(now.sumOf { it.gain }, 0), change { list -> list.sumOf { it.gain } }),
+            Triple(stringResource(R.string.label_descended), lengthText(now.sumOf { it.loss }, 0), change { list -> list.sumOf { it.loss } }),
         )
         Group {
             NotedGrid(cells)
             if (cells.any { it.third != null }) {
-                Text(stringResource(R.string.year_change, year - 1), color = c.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp))
+                Text(stringResource(R.string.year_change, year - 1), color = colors.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp))
             }
         }
 
         SectionHeading(stringResource(R.string.year_by_month))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (m in Metric.entries) Chip(stringResource(m.label), selected = m == metric) { metric = m }
+            for (entry in Metric.entries) Chip(stringResource(entry.label), selected = entry == metric) { metric = entry }
         }
         Group { MonthBars(now, before, metric, year - 1) }
 
         // Every activity of the year stays here; a tap counts it alone, or with those already picked.
         SectionHeading(stringResource(R.string.year_by_activity))
         Group {
-            kinds.forEachIndexed { i, (k, list) ->
-                val activity = Activity.of(k)
+            kinds.forEachIndexed { i, (kind, list) ->
+                val activity = Activity.of(kind)
                 if (i > 0) GroupDivider()
                 Row(
-                    Modifier.fillMaxWidth().clickable { toggle(k) }.heightIn(min = 58.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+                    Modifier.fillMaxWidth().clickable { toggle(kind) }.heightIn(min = 58.dp).padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        KindPill(stringResource(activity?.label ?: R.string.activity_none), activity?.colour ?: c.muted)
+                        KindPill(stringResource(activity?.label ?: R.string.activity_none), activity?.colour ?: colors.muted)
                         Text(
                             pluralStringResource(R.plurals.recordings_count, list.size, list.size) + " · " + clock(list.sumOf { it.movingMs }),
-                            color = c.muted,
+                            color = colors.muted,
                             fontSize = 13.sp,
                         )
                     }
-                    Text(distanceText(list.sumOf { it.distance }, 1), color = c.text, fontSize = 16.sp, fontWeight = FontWeight.Medium, style = tabular())
-                    if (k in only) Icon(AltairIcons.Check, null, tint = c.accent, modifier = Modifier.size(20.dp).inked(c.accent))
+                    Text(distanceText(list.sumOf { it.distance }, 1), color = colors.text, fontSize = 16.sp, fontWeight = FontWeight.Medium, style = tabular())
+                    if (kind in only) Icon(AltairIcons.Check, null, tint = colors.accent, modifier = Modifier.size(20.dp).inked(colors.accent))
                 }
             }
         }
@@ -193,53 +193,53 @@ private enum class Metric(val label: Int, val of: (Summary) -> Double) {
  */
 @Composable
 private fun MonthBars(now: List<Summary>, before: List<Summary>, metric: Metric, last: Int) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     val zone = ZoneId.systemDefault()
-    val month = { s: Summary -> Instant.ofEpochMilli(s.track.startedAt).atZone(zone).monthValue - 1 }
-    val stacks = (0 until 12).map { m ->
-        now.filter { month(it) == m }.groupBy { Activity.of(it.track.activity) }
+    val month = { summary: Summary -> Instant.ofEpochMilli(summary.track.startedAt).atZone(zone).monthValue - 1 }
+    val stacks = (0 until 12).map { index ->
+        now.filter { month(it) == index }.groupBy { Activity.of(it.track.activity) }
             .entries.sortedBy { it.key?.ordinal ?: Int.MAX_VALUE }
-            .map { (activity, list) -> (activity?.colour ?: c.muted) to list.sumOf(metric.of) }
+            .map { (activity, list) -> (activity?.colour ?: colors.muted) to list.sumOf(metric.of) }
     }
-    val previous = (0 until 12).map { m -> before.filter { month(it) == m }.sumOf(metric.of) }
-    val top = maxOf(stacks.maxOf { s -> s.sumOf { it.second } }, previous.max()).takeIf { it > 0 } ?: 1.0
+    val previous = (0 until 12).map { index -> before.filter { month(it) == index }.sumOf(metric.of) }
+    val top = maxOf(stacks.maxOf { stack -> stack.sumOf { it.second } }, previous.max()).takeIf { it > 0 } ?: 1.0
     val locale = LocalConfiguration.current.locales[0]
-    val dash = c.text.copy(alpha = 0.55f)
+    val dash = colors.text.copy(alpha = 0.55f)
 
     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(metricText(metric, top), color = c.muted, fontSize = 12.sp, style = tabular())
+        Text(metricText(metric, top), color = colors.muted, fontSize = 12.sp, style = tabular())
         Canvas(Modifier.fillMaxWidth().height(140.dp)) {
             val slot = size.width / 12
             val bar = slot * 0.56f
             val corner = CornerRadius(3.dp.toPx())
-            for (m in 0 until 12) {
-                val left = slot * m + (slot - bar) / 2
-                val total = stacks[m].sumOf { it.second }
+            for (index in 0 until 12) {
+                val left = slot * index + (slot - bar) / 2
+                val total = stacks[index].sumOf { it.second }
                 if (total > 0) {
                     val height = (total / top * size.height).toFloat()
                     val shape = Path().apply { addRoundRect(RoundRect(Rect(left, size.height - height, left + bar, size.height), corner, corner, CornerRadius.Zero, CornerRadius.Zero)) }
                     clipPath(shape) {
                         var y = size.height
-                        for ((colour, value) in stacks[m]) {
+                        for ((colour, value) in stacks[index]) {
                             val h = (value / top * size.height).toFloat()
                             drawRect(colour, Offset(left, y - h), Size(bar, h))
                             y -= h
                         }
                     }
                 }
-                if (previous[m] > 0) {
-                    val y = size.height - (previous[m] / top * size.height).toFloat()
-                    drawLine(dash, Offset(slot * m + slot * 0.1f, y), Offset(slot * (m + 1) - slot * 0.1f, y), 2.dp.toPx())
+                if (previous[index] > 0) {
+                    val y = size.height - (previous[index] / top * size.height).toFloat()
+                    drawLine(dash, Offset(slot * index + slot * 0.1f, y), Offset(slot * (index + 1) - slot * 0.1f, y), 2.dp.toPx())
                 }
             }
-            drawLine(c.line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
+            drawLine(colors.line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
         }
         Row {
-            for (m in java.time.Month.entries) {
-                Text(m.getDisplayName(TextStyle.NARROW_STANDALONE, locale), Modifier.weight(1f), color = c.muted, fontSize = 12.sp, textAlign = TextAlign.Center)
+            for (entry in java.time.Month.entries) {
+                Text(entry.getDisplayName(TextStyle.NARROW_STANDALONE, locale), Modifier.weight(1f), color = colors.muted, fontSize = 12.sp, textAlign = TextAlign.Center)
             }
         }
-        if (previous.any { it > 0 }) Text(stringResource(R.string.year_dashes, last), color = c.muted, fontSize = 12.sp)
+        if (previous.any { it > 0 }) Text(stringResource(R.string.year_dashes, last), color = colors.muted, fontSize = 12.sp)
     }
 }
 
@@ -254,16 +254,16 @@ private fun metricText(metric: Metric, value: Double): String = when (metric) {
 /** Labelled values in two columns, as [dev.glowcow.altairgnss.ui.components.StatGrid], each with a small muted note after it. */
 @Composable
 private fun NotedGrid(cells: List<Triple<String, String, String?>>) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         for (row in cells.chunked(2)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 for ((label, value, note) in row) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(label, color = c.muted, fontSize = 12.sp, maxLines = 1)
+                        Text(label, color = colors.muted, fontSize = 12.sp, maxLines = 1)
                         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(value, Modifier.alignByBaseline(), color = c.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, style = tabular(), maxLines = 1)
-                            if (note != null) Text(note, Modifier.alignByBaseline(), color = c.muted, fontSize = 12.sp, style = tabular(), maxLines = 1)
+                            Text(value, Modifier.alignByBaseline(), color = colors.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, style = tabular(), maxLines = 1)
+                            if (note != null) Text(note, Modifier.alignByBaseline(), color = colors.muted, fontSize = 12.sp, style = tabular(), maxLines = 1)
                         }
                     }
                 }

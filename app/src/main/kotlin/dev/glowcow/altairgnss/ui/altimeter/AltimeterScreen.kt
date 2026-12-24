@@ -59,7 +59,7 @@ private enum class Sheet { SOURCE, ALTITUDE, AIRPORT }
 
 @Composable
 private fun AltimeterContent(top: Dp, bottom: Dp) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     val altimeter = LocalContext.current.container.altimeter
     val state by altimeter.state.collectAsStateWithLifecycle()
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
@@ -74,7 +74,7 @@ private fun AltimeterContent(top: Dp, bottom: Dp) {
         wasCalibrating = calibrating
     }
 
-    val plusMinus = @Composable { v: Float -> accuracyText(v) }
+    val plusMinus = @Composable { value: Float -> accuracyText(value) }
     val sourceName = stringResource(SOURCES.first { it.first == state.source }.second)
 
     Column(
@@ -91,7 +91,7 @@ private fun AltimeterContent(top: Dp, bottom: Dp) {
                     else -> state.accuracy?.let { stringResource(R.string.altitude_above_sea_accuracy, sourceName, plusMinus(it)) }
                         ?: stringResource(R.string.altitude_above_sea, sourceName)
                 },
-                color = c.muted,
+                color = colors.muted,
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -140,7 +140,7 @@ private fun AltimeterContent(top: Dp, bottom: Dp) {
 
 @Composable
 private fun stats(state: AltimeterState): List<Pair<String, String>> {
-    val metres = @Composable { v: Double? -> v?.let { lengthText(it) } ?: NO_VALUE }
+    val metres = @Composable { value: Double? -> value?.let { lengthText(it) } ?: NO_VALUE }
     val calibration = state.calibration
     val now = System.currentTimeMillis()
     return listOf(
@@ -163,8 +163,8 @@ private fun stats(state: AltimeterState): List<Pair<String, String>> {
 /** What the dial shows, in figures, and how fast the altitude changes. */
 @Composable
 private fun readings(state: AltimeterState): List<Pair<String, String>> {
-    val hpa = @Composable { v: Double? -> v?.let { stringResource(R.string.unit_hpa, it.decimals(1)) } ?: NO_VALUE }
-    val mmhg = @Composable { v: Double? -> v?.let { stringResource(R.string.unit_mmhg, (it * Barometry.MMHG_PER_HPA).decimals(1)) } ?: NO_VALUE }
+    val hpa = @Composable { value: Double? -> value?.let { stringResource(R.string.unit_hpa, it.decimals(1)) } ?: NO_VALUE }
+    val mmhg = @Composable { value: Double? -> value?.let { stringResource(R.string.unit_mmhg, (it * Barometry.MMHG_PER_HPA).decimals(1)) } ?: NO_VALUE }
     return listOf(
         stringResource(R.string.label_altitude) to (state.altitude?.let { lengthText(it) } ?: NO_VALUE),
         stringResource(R.string.label_vertical_speed) to (

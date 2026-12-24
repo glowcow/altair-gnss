@@ -64,7 +64,7 @@ object Scatter {
             cep50 = within(0.5),
             cep95 = within(0.95),
             max = distances.last(),
-            verticalSpread = heights.takeIf { it.size > 1 }?.let { h -> h.average().let { m -> sqrt(h.sumOf { (it - m) * (it - m) } / h.size) } },
+            verticalSpread = heights.takeIf { it.size > 1 }?.let { known -> known.average().let { mean -> sqrt(known.sumOf { (it - mean) * (it - mean) } / known.size) } },
         )
     }
 }

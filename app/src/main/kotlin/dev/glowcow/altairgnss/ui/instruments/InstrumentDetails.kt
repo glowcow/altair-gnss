@@ -27,14 +27,14 @@ import dev.glowcow.altairgnss.ui.theme.AltairTheme
 
 @Composable
 fun CompassScreen(onBack: () -> Unit) = DetailScreen(stringResource(R.string.title_compass), onBack) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     val gnss by LocalContext.current.container.gnss.state.collectAsStateWithLifecycle()
     val heading = rememberScreenHeading()
     val reading = heading.reading
     val fix = gnss.fix?.takeIf { gnss.hasFix }
-    val degrees = @Composable { v: Float? -> v?.let { stringResource(R.string.unit_degrees, it.decimals(0)) } ?: NO_VALUE }
-    val tilt = @Composable { v: Float? -> v?.let { stringResource(R.string.unit_degrees, signed(it, 0)) } ?: NO_VALUE }
-    val field = @Composable { v: Float? -> v?.let { stringResource(R.string.unit_microtesla, it.decimals(1)) } ?: NO_VALUE }
+    val degrees = @Composable { value: Float? -> value?.let { stringResource(R.string.unit_degrees, it.decimals(0)) } ?: NO_VALUE }
+    val tilt = @Composable { value: Float? -> value?.let { stringResource(R.string.unit_degrees, signed(it, 0)) } ?: NO_VALUE }
+    val field = @Composable { value: Float? -> value?.let { stringResource(R.string.unit_microtesla, it.decimals(1)) } ?: NO_VALUE }
 
     Group { Compass(heading.degrees, Modifier.padding(bottom = 12.dp), large = true) }
     Group {
@@ -58,17 +58,17 @@ fun CompassScreen(onBack: () -> Unit) = DetailScreen(stringResource(R.string.tit
             ),
         )
     }
-    Text(stringResource(R.string.compass_field_hint), color = c.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
+    Text(stringResource(R.string.compass_field_hint), color = colors.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
 }
 
 @Composable
 fun SpeedScreen(onBack: () -> Unit) = DetailScreen(stringResource(R.string.title_speed), onBack) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     val monitor = LocalContext.current.container.gnss
     val gnss by monitor.state.collectAsStateWithLifecycle()
     val trip by monitor.trip.collectAsStateWithLifecycle()
     val fix = gnss.fix?.takeIf { gnss.hasFix }
-    val speed = @Composable { v: Float? -> v?.let { speedText(it) } ?: NO_VALUE }
+    val speed = @Composable { value: Float? -> value?.let { speedText(it) } ?: NO_VALUE }
 
     Group { Speedometer(fix?.speed, Modifier.padding(bottom = 12.dp), large = true) }
     Group {
@@ -86,5 +86,5 @@ fun SpeedScreen(onBack: () -> Unit) = DetailScreen(stringResource(R.string.title
         )
     }
     Group { GroupRow(stringResource(R.string.trip_reset), subtitle = stringResource(R.string.trip_hint), onClick = monitor::resetTrip) }
-    Text(stringResource(R.string.speed_scale_hint), color = c.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
+    Text(stringResource(R.string.speed_scale_hint), color = colors.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
 }

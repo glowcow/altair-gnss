@@ -34,7 +34,7 @@ private sealed interface Airports {
 @Composable
 fun AirportSheet(onPick: (NearbyAirport) -> Unit, onDismiss: () -> Unit) =
     GroupSheet(stringResource(R.string.airport_title), onDismiss) { pick ->
-        val c = AltairTheme.colors
+        val colors = AltairTheme.colors
         val container = LocalContext.current.container
         val airports by produceState<Airports>(Airports.Loading) {
             val position = container.gnss.lastKnownPosition()
@@ -63,7 +63,7 @@ fun AirportSheet(onPick: (NearbyAirport) -> Unit, onDismiss: () -> Unit) =
                 }
             }
         }
-        Text(stringResource(R.string.airport_hint), color = c.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 12.dp))
+        Text(stringResource(R.string.airport_hint), color = colors.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 12.dp))
     }
 
 @Composable

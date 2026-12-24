@@ -121,7 +121,7 @@ class ProfileTest {
     fun aStopIsMarkedWhereItBegan() {
         fun at(second: Int, speed: Float?) = PathPoint(second.toDouble(), 0.0, 0.0, speed, 100.0, second * 1000L, second.toDouble())
         // Standing for 40 s from the 10th second, then a pause of 5 s that is too short to count.
-        val path = (0..100).map { s -> at(s, if (s in 10..50 || s in 70..75) 0.2f else 4f) }
+        val path = (0..100).map { second -> at(second, if (second in 10..50 || second in 70..75) 0.2f else 4f) }
         val stops = Profile.stops(path)
         assertEquals(1, stops.size)
         assertEquals(10_000L, stops[0].at.elapsedMs)
@@ -203,7 +203,7 @@ class ProfileTest {
         assertEquals(12.0, path[9].up, 1e-9)
         assertNull(path[9].speed)
         assertEquals((path[3].north + path[10].north) / 2, (path[6].north + path[7].north) / 2, 1e-6)
-        assertTrue(path.zipWithNext().all { (a, b) -> b.distance >= a.distance && b.north > a.north })
+        assertTrue(path.zipWithNext().all { (before, after) -> after.distance >= before.distance && after.north > before.north })
     }
 
     @Test

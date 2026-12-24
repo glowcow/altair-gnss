@@ -33,12 +33,12 @@ fun signalColor(cn0DbHz: Float): Color = LEVELS.last { cn0DbHz >= it.first || it
 /** The colour scale under a chart, each step labelled with its lower bound. */
 @Composable
 fun SignalLegend(modifier: Modifier = Modifier) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         for ((from, color) in LEVELS) {
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(c.bright(color)))
-                Text(from.toInt().toString(), color = c.muted, fontSize = 10.sp, style = tabular())
+                Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(colors.bright(color)))
+                Text(from.toInt().toString(), color = colors.muted, fontSize = 10.sp, style = tabular())
             }
         }
     }

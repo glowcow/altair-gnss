@@ -90,10 +90,10 @@ object BackupArchive {
         fun track(startedAt: Long, points: List<Point>) {
             zip.putNextEntry(ZipEntry(trackFile(startedAt)))
             val text = StringBuilder()
-            for (p in points) {
-                text.append(p.timeMs).append(',').append(p.altitude).append(',')
-                text.append(p.hpa ?: "").append(',').append(p.latitude ?: "").append(',').append(p.longitude ?: "").append(',')
-                text.append(p.speed ?: "").append(',').append(p.accuracy ?: "").append('\n')
+            for (point in points) {
+                text.append(point.timeMs).append(',').append(point.altitude).append(',')
+                text.append(point.hpa ?: "").append(',').append(point.latitude ?: "").append(',').append(point.longitude ?: "").append(',')
+                text.append(point.speed ?: "").append(',').append(point.accuracy ?: "").append('\n')
             }
             zip.write(text.toString().toByteArray())
             zip.closeEntry()
@@ -129,13 +129,13 @@ object BackupArchive {
         return manifest ?: throw IOException("no $MANIFEST in the archive")
     }
 
-    /** The points of an unpacked recording, for the track with [trackId]; a line that does not parse is left out. */
-    fun points(file: File, trackId: Long): List<Point> = file.useLines { lines ->
+    /** The points of an unpacked recording, not yet of any track; a line that does not parse is left out. */
+    fun points(file: File): List<Point> = file.useLines { lines ->
         lines.mapNotNull { line ->
             val cells = line.split(',')
             if (cells.size !in 6..7) return@mapNotNull null
             Point(
-                trackId = trackId,
+                trackId = 0,
                 timeMs = cells[0].toLongOrNull() ?: return@mapNotNull null,
                 altitude = cells[1].toDoubleOrNull()?.takeIf { it.isFinite() } ?: return@mapNotNull null,
                 hpa = cells[2].toDoubleOrNull()?.takeIf { it.isFinite() },
@@ -151,11 +151,11 @@ object BackupArchive {
         val buffer = ByteArray(64 * 1024)
         var copied = 0L
         while (true) {
-            val n = from.read(buffer)
-            if (n < 0) return copied
-            copied += n
+            val count = from.read(buffer)
+            if (count < 0) return copied
+            copied += count
             if (copied > limit) throw IOException("the backup is too large")
-            to.write(buffer, 0, n)
+            to.write(buffer, 0, count)
         }
     }
 }

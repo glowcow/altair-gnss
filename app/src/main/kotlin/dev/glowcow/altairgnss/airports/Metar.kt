@@ -47,19 +47,19 @@ object Metar {
     fun parse(json: String): List<AirportReport> =
         Json.parseToJsonElement(json).jsonArray.mapNotNull { runCatching { report(it.jsonObject) }.getOrNull() }
 
-    private fun report(o: JsonObject): AirportReport? {
-        val qnh = o["altim"]?.jsonPrimitive?.doubleOrNull ?: return null
+    private fun report(station: JsonObject): AirportReport? {
+        val qnh = station["altim"]?.jsonPrimitive?.doubleOrNull ?: return null
         // A setting far from any weather is a broken report.
         if (qnh !in 850.0..1090.0) return null
         return AirportReport(
-            icao = o["icaoId"]?.jsonPrimitive?.content ?: return null,
-            name = o["name"]?.jsonPrimitive?.content.orEmpty(),
-            latitude = o["lat"]?.jsonPrimitive?.doubleOrNull ?: return null,
-            longitude = o["lon"]?.jsonPrimitive?.doubleOrNull ?: return null,
+            icao = station["icaoId"]?.jsonPrimitive?.content ?: return null,
+            name = station["name"]?.jsonPrimitive?.content.orEmpty(),
+            latitude = station["lat"]?.jsonPrimitive?.doubleOrNull ?: return null,
+            longitude = station["lon"]?.jsonPrimitive?.doubleOrNull ?: return null,
             qnhHpa = qnh,
-            timeMs = (o["obsTime"]?.jsonPrimitive?.longOrNull ?: return null) * 1000,
-            temperatureC = o["temp"]?.jsonPrimitive?.doubleOrNull?.takeIf { it in -80.0..60.0 },
-            elevation = o["elev"]?.jsonPrimitive?.doubleOrNull,
+            timeMs = (station["obsTime"]?.jsonPrimitive?.longOrNull ?: return null) * 1000,
+            temperatureC = station["temp"]?.jsonPrimitive?.doubleOrNull?.takeIf { it in -80.0..60.0 },
+            elevation = station["elev"]?.jsonPrimitive?.doubleOrNull,
         )
     }
 
@@ -77,9 +77,9 @@ object Metar {
 
     /** Great-circle distance, kilometres. */
     fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
-        val a = sin(Math.toRadians(lat2 - lat1) / 2).pow(2) +
+        val chord = sin(Math.toRadians(lat2 - lat1) / 2).pow(2) +
             cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(Math.toRadians(lon2 - lon1) / 2).pow(2)
-        return 2 * EARTH_RADIUS_KM * asin(sqrt(a))
+        return 2 * EARTH_RADIUS_KM * asin(sqrt(chord))
     }
 
     /** The reports worth offering: fresh ones within [km], the nearest first. */

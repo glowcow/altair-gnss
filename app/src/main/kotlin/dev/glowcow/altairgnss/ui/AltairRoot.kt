@@ -2,6 +2,8 @@ package dev.glowcow.altairgnss.ui
 
 import android.app.Activity
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -96,7 +98,8 @@ fun AltairRoot(settings: AppSettings, openTab: Flow<TopTab>) {
         }
     }
 
-    val fade = fadeIn(tween(FADE_MS)) togetherWith fadeOut(tween(FADE_MS))
+    // Only the page on top fades, over a whole one: two half-faded pages dim what both of them hold, the island above all.
+    val fadeBack = EnterTransition.None togetherWith fadeOut(tween(FADE_MS))
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
@@ -104,9 +107,9 @@ fun AltairRoot(settings: AppSettings, openTab: Flow<TopTab>) {
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
         ),
-        transitionSpec = { fade },
-        popTransitionSpec = { fade },
-        predictivePopTransitionSpec = { fade },
+        transitionSpec = { fadeIn(tween(FADE_MS)) togetherWith ExitTransition.KeepUntilTransitionsFinished },
+        popTransitionSpec = { fadeBack },
+        predictivePopTransitionSpec = { fadeBack },
         entryProvider = entryProvider {
             entry<StatusRoute> {
                 StatusScreen(

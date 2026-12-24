@@ -3,6 +3,7 @@ package dev.glowcow.altairgnss.recording
 import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.Query
+import androidx.room3.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -55,6 +56,15 @@ interface TrackDao {
     @Insert
     suspend fun insertAll(points: List<Point>)
 
+    /** Adds a whole recording, in place of the one with the id [replaced] if there is one: all of it or nothing. */
+    @Transaction
+    suspend fun put(replaced: Long?, track: Track, points: List<Point>, marks: List<Mark>) {
+        replaced?.let { delete(it) }
+        val id = insert(track)
+        points.chunked(BATCH).forEach { batch -> insertAll(batch.map { it.copy(trackId = id) }) }
+        insertMarks(marks.map { it.copy(trackId = id) })
+    }
+
     @Query("SELECT * FROM points WHERE trackId = :trackId ORDER BY timeMs")
     fun observePoints(trackId: Long): Flow<List<Point>>
 
@@ -85,3 +95,5 @@ interface TrackDao {
     @Query("DELETE FROM marks WHERE id = :id")
     suspend fun deleteMark(id: Long)
 }
+
+private const val BATCH = 1_000

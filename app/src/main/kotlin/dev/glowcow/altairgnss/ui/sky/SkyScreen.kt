@@ -73,51 +73,51 @@ fun SkyScreen(onBack: () -> Unit) = DetailScreen(stringResource(R.string.tab_sky
  */
 @Composable
 private fun SkyPlot(satellites: List<Signal>, turn: Float, modifier: Modifier = Modifier) {
-    val c = AltairTheme.colors
+    val colors = AltairTheme.colors
     val measurer = rememberTextMeasurer()
     val cardinals = listOf(R.string.sky_north, R.string.sky_east, R.string.sky_south, R.string.sky_west).map { stringResource(it) }
-    val cardinalStyle = TextStyle(color = c.muted, fontSize = 12.sp, fontFamily = AppFont, fontWeight = FontWeight.SemiBold)
-    val labelStyle = TextStyle(color = c.text, fontSize = 10.sp, fontFamily = AppFont)
+    val cardinalStyle = TextStyle(color = colors.muted, fontSize = 12.sp, fontFamily = AppFont, fontWeight = FontWeight.SemiBold)
+    val labelStyle = TextStyle(color = colors.text, fontSize = 10.sp, fontFamily = AppFont)
 
     Canvas(modifier) {
         val centre = Offset(size.width / 2, size.height / 2)
         val rim = size.minDimension / 2 - 14.dp.toPx()
         fun at(elevation: Float, azimuth: Float): Offset {
-            val r = rim * (90f - elevation.coerceIn(0f, 90f)) / 90f
-            val a = Math.toRadians((azimuth - turn).toDouble())
-            return Offset(centre.x + r * sin(a).toFloat(), centre.y - r * cos(a).toFloat())
+            val distance = rim * (90f - elevation.coerceIn(0f, 90f)) / 90f
+            val angle = Math.toRadians((azimuth - turn).toDouble())
+            return Offset(centre.x + distance * sin(angle).toFloat(), centre.y - distance * cos(angle).toFloat())
         }
 
-        for (elevation in listOf(0f, 30f, 60f)) drawCircle(c.line, rim * (90f - elevation) / 90f, centre, style = Stroke(1.dp.toPx()))
-        drawLine(c.line, at(0f, 0f), at(0f, 180f), 1.dp.toPx())
-        drawLine(c.line, at(0f, 90f), at(0f, 270f), 1.dp.toPx())
+        for (elevation in listOf(0f, 30f, 60f)) drawCircle(colors.line, rim * (90f - elevation) / 90f, centre, style = Stroke(1.dp.toPx()))
+        drawLine(colors.line, at(0f, 0f), at(0f, 180f), 1.dp.toPx())
+        drawLine(colors.line, at(0f, 90f), at(0f, 270f), 1.dp.toPx())
         cardinals.forEachIndexed { i, text ->
             val layout = measurer.measure(text, cardinalStyle)
-            val a = Math.toRadians(i * 90.0 - turn)
-            val p = Offset(centre.x + (rim + 9.dp.toPx()) * sin(a).toFloat(), centre.y - (rim + 9.dp.toPx()) * cos(a).toFloat())
-            drawText(layout, topLeft = Offset(p.x - layout.size.width / 2, p.y - layout.size.height / 2))
+            val angle = Math.toRadians(i * 90.0 - turn)
+            val spot = Offset(centre.x + (rim + 9.dp.toPx()) * sin(angle).toFloat(), centre.y - (rim + 9.dp.toPx()) * cos(angle).toFloat())
+            drawText(layout, topLeft = Offset(spot.x - layout.size.width / 2, spot.y - layout.size.height / 2))
         }
 
         val dot = 5.dp.toPx()
         // A satellite the receiver cannot place has no spot in the sky.
         val placed = satellites.filter { it.hasPosition }.map { it to at(it.elevation, it.azimuth) }
-        for ((satellite, p) in placed) {
+        for ((satellite, spot) in placed) {
             // Expected but not heard: no level to colour it with.
-            val color = if (satellite.isHeard) c.bright(signalColor(satellite.cn0DbHz)) else c.muted
-            if (satellite.usedInFix) drawCircle(color, dot, p) else drawCircle(color, dot - 0.75.dp.toPx(), p, style = Stroke(1.5.dp.toPx()))
+            val color = if (satellite.isHeard) colors.bright(signalColor(satellite.cn0DbHz)) else colors.muted
+            if (satellite.usedInFix) drawCircle(color, dot, spot) else drawCircle(color, dot - 0.75.dp.toPx(), spot, style = Stroke(1.5.dp.toPx()))
         }
         // A label goes under its dot, or over it or beside it where that is free, and is left out
         // where nothing is; satellites of the fix and stronger ones choose first.
-        val taken = placed.map { (_, p) -> Rect(p, dot) }.toMutableList()
+        val taken = placed.map { (_, spot) -> Rect(spot, dot) }.toMutableList()
         val gap = dot + 1.dp.toPx()
-        for ((satellite, p) in placed.sortedByDescending { (s, _) -> s.cn0DbHz + if (s.usedInFix) 100f else 0f }) {
+        for ((satellite, dotAt) in placed.sortedByDescending { (satellite, _) -> satellite.cn0DbHz + if (satellite.usedInFix) 100f else 0f }) {
             val layout = measurer.measure(satellite.label, labelStyle)
             val (w, h) = layout.size.width.toFloat() to layout.size.height.toFloat()
             val spot = listOf(
-                Offset(p.x - w / 2, p.y + gap),
-                Offset(p.x - w / 2, p.y - gap - h),
-                Offset(p.x + gap, p.y - h / 2),
-                Offset(p.x - gap - w, p.y - h / 2),
+                Offset(dotAt.x - w / 2, dotAt.y + gap),
+                Offset(dotAt.x - w / 2, dotAt.y - gap - h),
+                Offset(dotAt.x + gap, dotAt.y - h / 2),
+                Offset(dotAt.x - gap - w, dotAt.y - h / 2),
             ).map { Rect(it, Size(w, h)) }.firstOrNull { free -> taken.none { it.overlaps(free) } } ?: continue
             taken += spot
             drawText(layout, topLeft = spot.topLeft)

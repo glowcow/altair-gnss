@@ -111,8 +111,8 @@ class Altimeter(
         }
         if (newFix) lastFixTime = fix.timeMs
 
-        val barometerAltitude = prefs.calibration?.let { c -> hpa?.let { Barometry.altitude(it, c) } }
-        val blendedAltitude = blended?.let { r -> hpa?.let { Barometry.altitude(it, r) } }
+        val barometerAltitude = prefs.calibration?.let { known -> hpa?.let { Barometry.altitude(it, known) } }
+        val blendedAltitude = blended?.let { reference -> hpa?.let { Barometry.altitude(it, reference) } }
         return AltimeterState(
             hasBarometer = hasBarometer,
             source = source,

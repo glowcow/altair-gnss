@@ -34,7 +34,7 @@ class Backup(private val context: Context, private val tracks: TrackDao, private
     suspend fun save(uri: Uri, password: String?): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             val finished = tracks.finished()
-            val s = settings.settings.first()
+            val current = settings.settings.first()
             val source = settings.altimeter.first().source
             val out = context.contentResolver.openOutputStream(uri, "wt") ?: error("no stream")
             (if (password.isNullOrEmpty()) out else BackupCrypto.encrypt(out, password.toCharArray())).use {
@@ -43,12 +43,12 @@ class Backup(private val context: Context, private val tracks: TrackDao, private
                     BackupManifest(
                         createdAt = System.currentTimeMillis(),
                         app = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(),
-                        tracks = finished.map { t ->
-                            BackupTrack(t.startedAt, t.endedAt, t.zeroAltitude, tracks.marks(t.id).map { m -> BackupMark(m.timeMs, m.label) }, t.activity, t.place, t.geotag)
+                        tracks = finished.map { track ->
+                            BackupTrack(track.startedAt, track.endedAt, track.zeroAltitude, tracks.marks(track.id).map { mark -> BackupMark(mark.timeMs, mark.label) }, track.activity, track.place, track.geotag)
                         },
                         settings = BackupSettings(
-                            s.theme.name, s.palette.name, s.coordinates.name, s.length.name, s.speed.name,
-                            s.keepScreenOn, s.startTab, s.trueNorth, s.appUpdate, source.name, s.mapTiles, s.recordPosition, s.movingKmh, s.steadyFixSeconds, s.trackZero.name, s.gainWatch, s.networkPosition, s.recordSeconds,
+                            current.theme.name, current.palette.name, current.coordinates.name, current.length.name, current.speed.name,
+                            current.keepScreenOn, current.startTab, current.trueNorth, current.appUpdate, source.name, current.mapTiles, current.recordPosition, current.movingKmh, current.steadyFixSeconds, current.trackZero.name, current.gainWatch, current.networkPosition, current.recordSeconds,
                         ),
                     ),
                 )
@@ -88,9 +88,9 @@ class Backup(private val context: Context, private val tracks: TrackDao, private
             for (track in manifest.tracks) if (place(track, staging, overwrite)) placed++
             if (overwrite || empty) manifest.settings?.let { restoreSettings(it) }
             RestoreOutcome.Restored(placed)
-        } catch (e: WrongPasswordException) {
+        } catch (error: WrongPasswordException) {
             RestoreOutcome.WrongPassword
-        } catch (e: Exception) {
+        } catch (error: Exception) {
             RestoreOutcome.Invalid
         } finally {
             staging.deleteRecursively()
@@ -104,51 +104,47 @@ class Backup(private val context: Context, private val tracks: TrackDao, private
         val file = File(staging, BackupArchive.trackFile(track.startedAt)).takeIf { it.isFile } ?: return false
         val ended = track.endedAt ?: return false
         val known = tracks.startedAt(track.startedAt)
-        if (known != null) {
-            // The one that runs now is never touched.
-            if (!overwrite || known.endedAt == null) return false
-            tracks.delete(known.id)
-        }
-        val id = tracks.insert(Track(startedAt = track.startedAt, endedAt = ended, zeroAltitude = track.zeroAltitude, activity = track.activity, place = track.place, geotag = track.geotag))
-        val points = BackupArchive.points(file, id)
-        if (points.isEmpty()) {
-            tracks.delete(id)
-            return false
-        }
-        points.chunked(BATCH).forEach { tracks.insertAll(it) }
-        tracks.insertMarks(track.marks.take(MAX_MARKS).map { Mark(trackId = id, timeMs = it.timeMs, label = it.label.take(MAX_LABEL)) })
+        // The one that runs now is never touched.
+        if (known != null && (!overwrite || known.endedAt == null)) return false
+        val points = BackupArchive.points(file)
+        if (points.isEmpty()) return false
+        tracks.put(
+            replaced = known?.id,
+            track = Track(startedAt = track.startedAt, endedAt = ended, zeroAltitude = track.zeroAltitude, activity = track.activity, place = track.place, geotag = track.geotag),
+            points = points,
+            marks = track.marks.take(MAX_MARKS).map { Mark(trackId = 0, timeMs = it.timeMs, label = it.label.take(MAX_LABEL)) },
+        )
         return true
     }
 
-    private suspend fun restoreSettings(b: BackupSettings) {
-        val d = AppSettings()
+    private suspend fun restoreSettings(saved: BackupSettings) {
+        val defaults = AppSettings()
         settings.restore(
             AppSettings(
-                theme = runCatching { ThemeMode.valueOf(b.theme) }.getOrDefault(d.theme),
-                palette = runCatching { Palette.valueOf(b.palette) }.getOrDefault(d.palette),
-                coordinates = runCatching { CoordinateFormat.valueOf(b.coordinates) }.getOrDefault(d.coordinates),
-                length = runCatching { LengthUnit.valueOf(b.length) }.getOrDefault(d.length),
-                speed = runCatching { SpeedUnit.valueOf(b.speed) }.getOrDefault(d.speed),
-                keepScreenOn = b.keepScreenOn,
-                startTab = b.startTab,
-                trueNorth = b.trueNorth,
-                appUpdate = b.appUpdate,
-                mapTiles = b.mapTiles,
-                recordPosition = b.recordPosition,
-                movingKmh = b.movingKmh.coerceIn(1, 20),
-                steadyFixSeconds = b.steadyFixSeconds.coerceIn(0, 300),
-                trackZero = runCatching { TrackZero.valueOf(b.trackZero) }.getOrDefault(d.trackZero),
-                gainWatch = b.gainWatch,
-                networkPosition = b.networkPosition,
-                recordSeconds = b.recordSeconds.coerceIn(1, 60),
+                theme = runCatching { ThemeMode.valueOf(saved.theme) }.getOrDefault(defaults.theme),
+                palette = runCatching { Palette.valueOf(saved.palette) }.getOrDefault(defaults.palette),
+                coordinates = runCatching { CoordinateFormat.valueOf(saved.coordinates) }.getOrDefault(defaults.coordinates),
+                length = runCatching { LengthUnit.valueOf(saved.length) }.getOrDefault(defaults.length),
+                speed = runCatching { SpeedUnit.valueOf(saved.speed) }.getOrDefault(defaults.speed),
+                keepScreenOn = saved.keepScreenOn,
+                startTab = saved.startTab,
+                trueNorth = saved.trueNorth,
+                appUpdate = saved.appUpdate,
+                mapTiles = saved.mapTiles,
+                recordPosition = saved.recordPosition,
+                movingKmh = saved.movingKmh.coerceIn(1, 20),
+                steadyFixSeconds = saved.steadyFixSeconds.coerceIn(0, 300),
+                trackZero = runCatching { TrackZero.valueOf(saved.trackZero) }.getOrDefault(defaults.trackZero),
+                gainWatch = saved.gainWatch,
+                networkPosition = saved.networkPosition,
+                recordSeconds = saved.recordSeconds.coerceIn(1, 60),
             ),
         )
-        runCatching { AltitudeSource.valueOf(b.altitudeSource) }.getOrNull()?.let { settings.setAltitudeSource(it) }
+        runCatching { AltitudeSource.valueOf(saved.altitudeSource) }.getOrNull()?.let { settings.setAltitudeSource(it) }
     }
 
     private companion object {
         const val MAX_MARKS = 10_000
         const val MAX_LABEL = 80
-        const val BATCH = 2_000
     }
 }
